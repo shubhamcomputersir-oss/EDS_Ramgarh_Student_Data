@@ -98,8 +98,8 @@
     .video-mirrored { transform: scaleX(-1); }
 
     .face-oval {
-      position: absolute; top: 50%; left: 50%;
-      width: 74%; height: 82%; max-width: 290px; max-height: 345px;
+      position: absolute; top: 47%; left: 50%;
+      width: 66%; height: 74%; max-width: 260px; max-height: 315px;
       transform: translate(-50%, -50%);
       border: 4px dashed #ef4444;
       border-radius: 50%;
@@ -114,7 +114,7 @@
     .cam-guide-pill {
       position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
       padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700;
-      background: rgba(239, 68, 68, 0.9); color: #fff; white-space: nowrap;
+      background: rgba(239, 68, 68, 0.92); color: #fff; white-space: nowrap;
       pointer-events: none; transition: background 0.18s ease;
     }
     .cam-guide-pill.pill-green { background: rgba(22, 163, 74, 0.94); }
@@ -433,14 +433,14 @@
   </div>
 </div>
 
-<!-- ================= MODAL 1: PUBLIC FACE SCAN SYNC (RED -> GREEN SMOOTH) ================= -->
+<!-- ================= MODAL 1: PUBLIC FACE SCAN SYNC ================= -->
 <div id="modal-face-scan" class="modal-backdrop hidden">
   <div class="modal-box">
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <h3 style="margin:0;">Face Scan Auto-Sync</h3>
       <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeFaceScanModal()">X</button>
     </div>
-    <p class="small" style="margin:6px 0 0 0;">Chehra circle ke andar rakhein — sahi fit hone par circle <strong>Green</strong> hokar auto-match hoga.</p>
+    <p class="small" style="margin:6px 0 0 0;">Phone ko normal distance par rakhein — sahi fit hone par circle <strong>Green</strong> hokar auto-match hoga.</p>
     <div class="video-wrap">
       <video id="face-scan-video" class="video-mirrored" autoplay muted playsinline></video>
       <div id="face-scan-oval" class="face-oval"></div>
@@ -501,13 +501,13 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
   // ====== ZAROORI: Niche quotes ke andar apna Google Apps Script /exec URL paste karein ======
   const EXTERNAL_API_URL = "https://script.google.com/macros/s/AKfycbyvSdEY56yEzRIOEtc5-CdPRX8LUOChUTMr0r8A6PyMWGsnFUzU8sBYAe9m-HfCs9Xkug/exec";
 
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
   const FACE_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model";
-  const FACE_MATCH_THRESHOLD = 0.56;
+  const FACE_MATCH_THRESHOLD = 0.60;
 
   const IS_GAS = (typeof google !== "undefined" && google.script && google.script.run);
   const RAW_APP_URL = "<?= appUrl ?>";
@@ -599,7 +599,7 @@
     setTimeout(() => t.style.display = "none", 3500);
   }
 
-  // ================= FACE AI HELPER FUNCTIONS =================
+  // ================= HIGH-ACCURACY DUAL-ENGINE FACE AI =================
   async function ensureFaceModelsLoaded(onProgress) {
     if (faceModelsLoaded) return true;
     if (faceModelsPromise) return faceModelsPromise;
@@ -622,12 +622,41 @@
     return JSON.stringify(Array.from(float32Arr).map(v => Number(v.toFixed(4))));
   }
 
+  function makePaddedCanvas(src, maxSide = 440, padRatio = 0.18) {
+    const sw = src.videoWidth || src.naturalWidth || src.width;
+    const sh = src.videoHeight || src.naturalHeight || src.height;
+    const scale = Math.min(1, maxSide / Math.max(sw, sh));
+    const dw = Math.round(sw * scale);
+    const dh = Math.round(sh * scale);
+    const px = Math.round(dw * padRatio);
+    const py = Math.round(dh * padRatio);
+    const c = document.createElement("canvas");
+    c.width = dw + px * 2;
+    c.height = dh + py * 2;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, px, py, dw, dh);
+    return c;
+  }
+
   async function extractFaceDescriptorFromSource(imgOrCanvas) {
     await ensureFaceModelsLoaded();
-    const opts = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35 });
-    const det = await faceapi.detectSingleFace(imgOrCanvas, opts).withFaceLandmarks().withFaceDescriptor();
-    if (!det) return null;
-    return det.descriptor;
+    const padded = makePaddedCanvas(imgOrCanvas, 440, 0.18);
+
+    let det = await faceapi
+      .detectSingleFace(padded, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.22 }))
+      .withFaceLandmarks()
+      .withFaceDescriptor();
+
+    if (!det) {
+      det = await faceapi
+        .detectSingleFace(padded, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.25 }))
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+    }
+
+    return det ? det.descriptor : null;
   }
 
   function loadImageFromDataUrl(dataUrl) {
@@ -756,7 +785,7 @@
       }
 
       setOvalState(false, "Chehra circle ke andar layein");
-      st.textContent = `${cachedFaceIndex.length} faces ready! Circle Green hone par auto-match hoga.`;
+      st.textContent = `${cachedFaceIndex.length} faces ready! Normal distance rakhein, circle Green hone par auto-match hoga.`;
       scheduleTrackingTick(250);
     } catch (err) {
       setOvalState(false, "Camera / AI Error");
@@ -773,8 +802,8 @@
     scanStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: scanFacingMode,
-        width: { ideal: 480 },
-        height: { ideal: 640 }
+        width: { ideal: 640 },
+        height: { ideal: 480 }
       },
       audio: false
     });
@@ -810,13 +839,12 @@
     document.getElementById("modal-face-scan").classList.add("hidden");
   }
 
-  function scheduleTrackingTick(delay = 260) {
+  function scheduleTrackingTick(delay = 250) {
     if (!scanModalOpen) return;
     if (scanLoopTimeout) clearTimeout(scanLoopTimeout);
     scanLoopTimeout = setTimeout(runSmoothFaceTracker, delay);
   }
 
-  // Stage 1: Super-fast TinyFaceDetector (224px canvas) -> Zero Glitch + Red/Green Circle
   async function runSmoothFaceTracker() {
     if (!scanModalOpen) return;
     const vid = document.getElementById("face-scan-video");
@@ -830,16 +858,17 @@
     }
 
     try {
-      const tw = 224;
-      const th = Math.max(160, Math.round((vid.videoHeight / vid.videoWidth) * tw));
+      const vw = vid.videoWidth, vh = vid.videoHeight;
+      const tScale = 224 / Math.max(vw, vh);
+      const tw = Math.round(vw * tScale);
+      const th = Math.round(vh * tScale);
       trackCanvas.width = tw;
       trackCanvas.height = th;
-      const tCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
-      tCtx.drawImage(vid, 0, 0, tw, th);
+      trackCanvas.getContext("2d", { willReadFrequently: true }).drawImage(vid, 0, 0, tw, th);
 
       const det = await faceapi.detectSingleFace(
         trackCanvas,
-        new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 })
+        new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.40 })
       );
 
       if (!scanModalOpen) return;
@@ -847,7 +876,7 @@
       if (!det) {
         greenHoldCount = 0;
         setOvalState(false, "Chehra circle ke andar layein");
-        scheduleTrackingTick(260);
+        scheduleTrackingTick(250);
         return;
       }
 
@@ -857,17 +886,16 @@
       const wr = box.width / tw;
       const hr = box.height / th;
 
-      if (wr < 0.25 || hr < 0.22) {
+      if (wr < 0.18 || hr < 0.18) {
         greenHoldCount = 0;
         setOvalState(false, "Thoda paas aayein");
       } else if (wr > 0.78 || hr > 0.80) {
         greenHoldCount = 0;
         setOvalState(false, "Thoda peeche hatein");
-      } else if (Math.abs(cx - 0.5) > 0.17 || Math.abs(cy - 0.5) > 0.19) {
+      } else if (Math.abs(cx - 0.5) > 0.21 || Math.abs(cy - 0.48) > 0.23) {
         greenHoldCount = 0;
-        setOvalState(false, "Chehra bilkul beech me rakhein");
+        setOvalState(false, "Chehra beech me rakhein");
       } else {
-        // Face perfectly fitted -> GREEN!
         greenHoldCount++;
         const now = Date.now();
         if (now < matchCooldownUntil) {
@@ -881,7 +909,7 @@
       }
     } catch (e) {}
 
-    if (scanModalOpen) scheduleTrackingTick(260);
+    if (scanModalOpen) scheduleTrackingTick(250);
   }
 
   async function triggerManualFaceMatch() {
@@ -889,7 +917,6 @@
     await runHeavyFaceMatchSnapshot(true);
   }
 
-  // Stage 2: Runs ONLY on 1 crisp snapshot when circle is GREEN (or manual click)
   async function runHeavyFaceMatchSnapshot(isManual) {
     if (!scanModalOpen || matchInProgress || !cachedFaceIndex || !cachedFaceIndex.length) return;
     const vid = document.getElementById("face-scan-video");
@@ -899,24 +926,22 @@
     const st = document.getElementById("face-scan-status");
     const btn = document.getElementById("btn-manual-scan");
     btn.disabled = true;
-    st.textContent = "Chehra verify aur match ho raha hai...";
+    st.textContent = "High-Accuracy Face Scan chal raha hai...";
 
     try {
-      // Freeze 1 clean 480px snapshot so live video keeps playing smoothly
-      const sw = 480;
-      const sh = Math.round((vid.videoHeight / vid.videoWidth) * sw);
-      snapCanvas.width = sw;
-      snapCanvas.height = sh;
-      snapCanvas.getContext("2d").drawImage(vid, 0, 0, sw, sh);
+      const vw = vid.videoWidth, vh = vid.videoHeight;
+      const scale = Math.min(1, 480 / Math.max(vw, vh));
+      snapCanvas.width = Math.round(vw * scale);
+      snapCanvas.height = Math.round(vh * scale);
+      snapCanvas.getContext("2d").drawImage(vid, 0, 0, snapCanvas.width, snapCanvas.height);
 
-      // Give browser 1 frame to paint Green state before heavy descriptor math
-      await new Promise(r => setTimeout(r, 40));
+      await new Promise(r => setTimeout(r, 35));
 
       const liveDesc = await extractFaceDescriptorFromSource(snapCanvas);
       if (!scanModalOpen) return;
 
       if (!liveDesc) {
-        st.innerHTML = `<span style="color:#fbbf24;">Chehra clear capture nahi hua — roshni me aakar circle Green hone dein.</span>`;
+        st.innerHTML = `<span style="color:#fbbf24;">Chehra clear capture nahi hua — thoda peeche hatkar roshni me try karein.</span>`;
         matchCooldownUntil = Date.now() + 1800;
         greenHoldCount = 0;
       } else {
@@ -926,25 +951,25 @@
           if (d < bestDist) { bestDist = d; best = item; }
         }
 
+        const matchPct = Math.max(0, Math.min(99, Math.round((1 - bestDist) * 100)));
+
         if (best && bestDist <= FACE_MATCH_THRESHOLD) {
-          const confidence = Math.max(50, Math.min(99, Math.round((1 - bestDist) * 100)));
-          setOvalState(true, "Match Mil Gaya!");
+          setOvalState(true, `Match Mil Gaya (${matchPct}%)!`);
           closeFaceScanModal();
           const aadhaarEl = document.getElementById("fld_aadhaar");
           if (aadhaarEl) {
             unlockAllFormFields();
             lastSyncedAadhaar = "";
             aadhaarEl.value = best.aadhaar;
-            showToast(`Face Match (${confidence}%): ${best.name || "Candidate"} — Auto-Syncing...`);
+            showToast(`Face Match (${matchPct}%): ${best.name || "Candidate"} — Auto-Syncing...`);
             handleAadhaarTyping(best.aadhaar);
           }
           btn.disabled = false;
           matchInProgress = false;
           return;
         } else {
-          const scorePct = Math.max(0, Math.round((1 - bestDist) * 100));
-          st.innerHTML = `<span style="color:#fbbf24;">Match nahi mila (${scorePct}%). Roshni me seedha dekhein, ya Admin me 'Change Photo' karein.</span>`;
-          matchCooldownUntil = Date.now() + 2500;
+          st.innerHTML = `<span style="color:#fbbf24;">Match nahi mila (Score: ${matchPct}%, chahiye: 40%+). Roshni me seedha dekhein ya Admin me apni nayi photo 'Change Photo' se update karein.</span>`;
+          matchCooldownUntil = Date.now() + 2200;
           greenHoldCount = 0;
         }
       }
@@ -985,7 +1010,7 @@
     vid.classList.toggle("video-mirrored", pcMirrored);
     try {
       pcStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: pcFacingMode, width: { ideal: 640 }, height: { ideal: 800 } },
+        video: { facingMode: pcFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false
       });
       vid.srcObject = pcStream;
@@ -1299,7 +1324,8 @@
     lbl.childNodes[0].nodeValue = oldText;
     e.target.value = "";
   }
-function removeThemeAsset(assetType) {
+
+  function removeThemeAsset(assetType) {
     if (assetType === "logo") {
       currentTheme.logoFileId = ""; currentTheme.logoPreviewData = "";
       document.getElementById("th-logo").value = "";
