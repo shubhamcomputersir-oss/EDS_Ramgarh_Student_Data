@@ -20,11 +20,31 @@
       --f-input-bg: #0f172a; --f-input-border: #334155;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; transition: background 0.2s; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; position: relative; }
     body.mode-form { background: var(--f-page-bg); }
-    .container { max-width: 1240px; margin: 0 auto; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
-    .topbar h1 { margin: 0; font-size: 19px; }
+
+    /* Public Form Full-Screen Background Picture Layer */
+    #form-bg-layer {
+      position: fixed; inset: 0; z-index: -2;
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+      display: none;
+    }
+    #form-bg-overlay {
+      position: fixed; inset: 0; z-index: -1;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+    }
+    body.mode-form.has-bg-image #form-bg-layer,
+    body.mode-form.has-bg-image #form-bg-overlay { display: block; }
+
+    .container { max-width: 1240px; margin: 0 auto; position: relative; z-index: 1; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 20px; padding: 10px 14px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.25); color: #f8fafc;
+    }
+    .topbar h1 { margin: 0; font-size: 18px; color: #f8fafc; }
     .btn { background: var(--accent); color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; white-space: nowrap; }
     .btn:hover { opacity: 0.9; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -42,14 +62,15 @@
     .lock-tag { color: #f59e0b; font-size: 11px; margin-left: 6px; font-weight: 600; }
     input, textarea, select { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 14px; }
     input[type="color"] { height: 40px; padding: 3px; cursor: pointer; }
+    input[type="range"] { padding: 0; accent-color: var(--accent); }
     input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
     .input-invalid { border-color: var(--red) !important; box-shadow: 0 0 0 1px var(--red); }
     .field-err { color: #f87171; font-size: 12px; margin-top: 4px; font-weight: 600; }
     .locked-field { opacity: 0.72; cursor: not-allowed !important; }
     .aadhaar-row { display: flex; gap: 8px; align-items: stretch; }
     .aadhaar-row input { flex: 1; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
     .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 4px; }
     .badge-ok { background: rgba(34,197,94,0.16); color: #22c55e; border: 1px solid #16a34a; }
@@ -60,18 +81,30 @@
     th, td { border: 1px solid var(--border); padding: 7px; text-align: left; vertical-align: middle; }
     th { background: #0f172a; color: #cbd5e1; white-space: nowrap; }
     .table-wrap { overflow-x: auto; }
-    .thumb { width: 48px; height: 58px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); background: #000; }
+    .thumb { width: 52px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); background: #000; }
     .hidden { display: none !important; }
     .small { font-size: 12px; color: var(--muted); }
     .chk { width: 17px; height: 17px; cursor: pointer; accent-color: var(--green); }
     .toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #f1f5f9; border: 1px solid var(--accent); padding: 12px 18px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); z-index: 1200; display: none; }
 
-    /* Modals */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.82); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1100; }
-    .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; max-width: 480px; color: var(--text); box-shadow: 0 18px 40px rgba(0,0,0,0.6); }
-    .video-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 8px; overflow: hidden; margin: 12px 0; border: 2px solid var(--border); }
-    .video-wrap video { width: 100%; height: 100%; object-fit: cover; }
-    .face-oval { position: absolute; top: 50%; left: 50%; width: 52%; height: 74%; transform: translate(-50%, -50%); border: 2px dashed rgba(34,197,94,0.85); border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 999px rgba(0,0,0,0.28); }
+    /* Big & Clear Camera Modals */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.88); display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 1100; overflow-y: auto; }
+    .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; width: 100%; max-width: 560px; color: var(--text); box-shadow: 0 18px 44px rgba(0,0,0,0.65); }
+    .video-wrap {
+      position: relative; width: 100%; height: 400px; max-height: 62vh;
+      background: #000; border-radius: 12px; overflow: hidden; margin: 12px 0;
+      border: 2px solid var(--border);
+    }
+    .video-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .video-mirrored { transform: scaleX(-1); }
+    .face-oval {
+      position: absolute; top: 50%; left: 50%;
+      width: 76%; height: 84%; max-width: 300px; max-height: 360px;
+      transform: translate(-50%, -50%);
+      border: 3px dashed #22c55e; border-radius: 50%;
+      pointer-events: none;
+      box-shadow: 0 0 0 999px rgba(0,0,0,0.34);
+    }
 
     /* Public Form Custom Theme Scope */
     #view-form {
@@ -81,7 +114,7 @@
       border-top: 6px solid var(--f-accent);
       border-color: var(--f-input-border);
       border-top-color: var(--f-accent);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.32);
     }
     #view-form * { font-family: var(--f-font); }
     #view-form label { color: var(--f-text); }
@@ -91,32 +124,35 @@
       border-color: var(--f-input-border);
     }
     #view-form input:focus, #view-form textarea:focus, #view-form select:focus { border-color: var(--f-accent); }
-    #view-form .small { color: var(--f-text); opacity: 0.72; }
+    #view-form .small { color: var(--f-text); opacity: 0.82; }
     #btn-submit-form { background: var(--f-accent); color: #ffffff; border: none; }
   </style>
 </head>
 <body>
+<div id="form-bg-layer"></div>
+<div id="form-bg-overlay"></div>
+
 <div class="container">
   <div class="topbar">
     <h1 id="topbar-title">e-Aadhaar Form & Admin Portal</h1>
     <div style="display:flex; gap:8px;">
-      <button class="btn btn-outline" onclick="switchMode('form')">Public Form</button>
+      <button class="btn btn-outline" style="color:#f8fafc; border-color:#475569;" onclick="switchMode('form')">Public Form</button>
       <button class="btn" onclick="openAdmin()">Admin Panel</button>
       <button id="btn-logout" class="btn btn-red hidden" onclick="logoutAdmin()">Logout</button>
     </div>
   </div>
 
   <!-- ================= PUBLIC FORM VIEW ================= -->
-  <div id="view-form" class="card" style="max-width: 700px; margin: 0 auto;">
+  <div id="view-form" class="card" style="max-width: 720px; margin: 0 auto;">
     <div id="form-header-area" style="margin-bottom:16px;">
-      <img id="form-logo-img" class="hidden" style="max-height:64px; margin-bottom:10px; border-radius:6px;" />
-      <h2 id="form-main-heading" style="margin:0 0 6px 0;">Candidate Information Form</h2>
-      <p id="form-main-subtitle" class="small" style="margin:0;">Apna 12-digit Aadhaar Number dalein ya Face Scan karein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.</p>
+      <img id="form-logo-img" class="hidden" style="height:72px; width:auto; max-width:100%; object-fit:contain; margin-bottom:10px; border-radius:6px;" />
+      <h2 id="form-main-heading" style="margin:0 0 8px 0;">Candidate Information Form</h2>
+      <p id="form-main-subtitle" style="margin:0; line-height:1.45; opacity:0.86;">Apna 12-digit Aadhaar Number dalein ya Face Scan karein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.</p>
     </div>
 
     <div id="form-photo-box" class="hidden" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
       <div style="display:flex; align-items:center; gap:12px;">
-        <img id="form-photo-preview" class="thumb" style="width:72px; height:88px;" />
+        <img id="form-photo-preview" class="thumb" style="width:76px; height:94px;" />
         <div class="small">Candidate Photo Synced</div>
       </div>
       <button type="button" class="btn btn-outline" style="color:inherit; border-color:currentColor;" onclick="resetPublicForm()">Change Aadhaar / Reset</button>
@@ -150,7 +186,7 @@
 
     <!-- TAB 1: BULK UPLOAD -->
     <div id="tab-bulk" class="card">
-      <h3 style="margin-top:0;">Bulk e-Aadhaar PDF Upload (6x HD Photo + Face AI)</h3>
+      <h3 style="margin-top:0;">Bulk e-Aadhaar PDF Upload (Ultra HD Photo + Face AI)</h3>
       <div class="grid-2">
         <div class="form-group">
           <label>Select Multiple e-Aadhaar PDFs</label>
@@ -163,9 +199,19 @@
         </div>
       </div>
 
-      <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
-        <input type="checkbox" id="bulk-auto-face" class="chk" checked />
-        <label for="bulk-auto-face" style="margin:0; cursor:pointer;">Bulk extract ke saath Face AI Code bhi auto-generate karein (Face Scan Sync ke liye)</label>
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="bulk-auto-face" class="chk" checked />
+          <label for="bulk-auto-face" style="margin:0; cursor:pointer;">Bulk extract ke saath Face AI Code bhi auto-generate karein</label>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label for="bulk-hd-scale" style="margin:0;">Photo Quality:</label>
+          <select id="bulk-hd-scale" style="width:auto; padding:6px 10px;">
+            <option value="8" selected>Ultra HD (8x - Best)</option>
+            <option value="10">Max Studio HD (10x)</option>
+            <option value="6">High HD (6x - Fast)</option>
+          </select>
+        </div>
       </div>
 
       <details style="margin-bottom:14px;">
@@ -182,7 +228,7 @@
       </details>
 
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
-        <button class="btn" onclick="processBulkPDFs()">Extract Selected PDFs (HD)</button>
+        <button class="btn" onclick="processBulkPDFs()">Extract Selected PDFs (Ultra HD)</button>
         <button class="btn btn-green hidden" id="btn-save-bulk" onclick="saveAllExtracted()">Save All to Google Sheet & Drive</button>
       </div>
 
@@ -248,12 +294,12 @@
       </div>
     </div>
 
-    <!-- TAB 4: FORM THEME & DESIGN -->
+    <!-- TAB 4: FORM THEME, LOGO & BACKGROUND PICTURE -->
     <div id="tab-theme" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
-        <h3 style="margin:0;">Form Theme Settings (Heading, Font, Colours)</h3>
+        <h3 style="margin:0;">Form Theme, Logo & Background Picture</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline" onclick="applyThemePreset('dark')">Preset: Dark Modern</button>
+          <button type="button" class="btn btn-outline" onclick="applyThemePreset('dark')">Preset: Dark</button>
           <button type="button" class="btn btn-outline" onclick="applyThemePreset('light')">Preset: Google Light</button>
           <button type="button" class="btn btn-outline" onclick="applyThemePreset('blue')">Preset: Royal Blue</button>
           <button type="button" class="btn btn-outline" onclick="applyThemePreset('emerald')">Preset: Emerald</button>
@@ -263,9 +309,77 @@
 
       <div class="grid-2">
         <div>
-          <div class="form-group"><label>Form Main Heading</label><input type="text" id="th-heading" oninput="updateThemePreview()" /></div>
-          <div class="form-group"><label>Form Subtitle / Instructions</label><textarea id="th-subtitle" rows="2" oninput="updateThemePreview()"></textarea></div>
-          <div class="form-group"><label>Logo Image URL (Optional)</label><input type="text" id="th-logo" placeholder="https://example.com/logo.png" oninput="updateThemePreview()" /></div>
+          <div class="form-group">
+            <label>Form Main Heading</label>
+            <input type="text" id="th-heading" oninput="updateThemePreview()" />
+          </div>
+          <div class="form-group">
+            <label>Form Description / Subtitle</label>
+            <textarea id="th-subtitle" rows="2" oninput="updateThemePreview()"></textarea>
+          </div>
+
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Heading Size (px)</label>
+              <input type="number" id="th-hsize" min="16" max="42" value="24" oninput="updateThemePreview()" />
+            </div>
+            <div class="form-group">
+              <label>Description Size (px)</label>
+              <input type="number" id="th-subsize" min="11" max="28" value="14" oninput="updateThemePreview()" />
+            </div>
+            <div class="form-group">
+              <label>Heading Alignment</label>
+              <select id="th-halign" onchange="updateThemePreview()">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- LOGO UPLOAD & SIZE -->
+          <div style="border:1px solid var(--border); padding:12px; border-radius:8px; margin-bottom:12px;">
+            <label style="margin-bottom:8px;">Form Logo (Upload from Device ya URL)</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <label class="btn" style="margin:0; cursor:pointer;" id="lbl-upload-logo">
+                Upload Logo Image
+                <input type="file" id="th-logo-file" accept="image/*" style="display:none;" onchange="handleThemeImageUpload(event, 'logo')" />
+              </label>
+              <button type="button" class="btn btn-red" onclick="removeThemeAsset('logo')">Remove Logo</button>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="small">Logo Size / Height (px)</label>
+                <input type="number" id="th-logosize" min="30" max="160" value="72" oninput="updateThemePreview()" />
+              </div>
+              <div>
+                <label class="small">Ya Logo Image URL (Optional)</label>
+                <input type="text" id="th-logo" placeholder="https://..." oninput="updateThemePreview()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- BACKGROUND PICTURE / WALLPAPER -->
+          <div style="border:1px solid var(--border); padding:12px; border-radius:8px; margin-bottom:12px;">
+            <label style="margin-bottom:8px;">Background Picture / Wallpaper (Form ke Peeche)</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <label class="btn" style="margin:0; cursor:pointer;" id="lbl-upload-bg">
+                Upload Background Picture
+                <input type="file" id="th-bg-file" accept="image/*" style="display:none;" onchange="handleThemeImageUpload(event, 'bg')" />
+              </label>
+              <button type="button" class="btn btn-red" onclick="removeThemeAsset('bg')">Remove Background</button>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="small">Dark Overlay (Readability): <span id="th-overlay-val">35%</span></label>
+                <input type="range" id="th-bgoverlay" min="0" max="0.85" step="0.05" value="0.35" oninput="updateThemePreview()" />
+              </div>
+              <div>
+                <label class="small">Ya Background URL (Optional)</label>
+                <input type="text" id="th-bgurl" placeholder="https://..." oninput="updateThemePreview()" />
+              </div>
+            </div>
+          </div>
+
           <div class="grid-3">
             <div class="form-group">
               <label>Font Family</label>
@@ -277,17 +391,7 @@
                 <option value="'Merriweather', serif">Merriweather (Classic)</option>
               </select>
             </div>
-            <div class="form-group"><label>Heading Size (px)</label><input type="number" id="th-hsize" min="16" max="38" value="24" oninput="updateThemePreview()" /></div>
-            <div class="form-group">
-              <label>Heading Alignment</label>
-              <select id="th-halign" onchange="updateThemePreview()">
-                <option value="left">Left</option>
-                <option value="center">Center</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid-3">
-            <div class="form-group"><label>Page Background</label><input type="color" id="th-pagebg" oninput="updateThemePreview()" /></div>
+            <div class="form-group"><label>Page Background Color</label><input type="color" id="th-pagebg" oninput="updateThemePreview()" /></div>
             <div class="form-group"><label>Form Card Color</label><input type="color" id="th-cardbg" oninput="updateThemePreview()" /></div>
             <div class="form-group"><label>Heading Color</label><input type="color" id="th-hcolor" oninput="updateThemePreview()" /></div>
             <div class="form-group"><label>Text / Label Color</label><input type="color" id="th-tcolor" oninput="updateThemePreview()" /></div>
@@ -295,16 +399,18 @@
           </div>
         </div>
 
+        <!-- LIVE THEME PREVIEW -->
         <div>
           <label>Live Form Preview</label>
-          <div id="theme-preview-outer" style="padding:20px; border-radius:10px; border:1px solid var(--border); min-height:330px;">
-            <div id="theme-preview-card" style="padding:20px; border-radius:10px; border-top:6px solid #22c55e;">
-              <img id="pv-logo" class="hidden" style="max-height:44px; margin-bottom:8px; border-radius:4px;" />
+          <div id="theme-preview-outer" style="position:relative; padding:24px; border-radius:10px; border:1px solid var(--border); min-height:420px; background-size:cover; background-position:center; overflow:hidden;">
+            <div id="theme-preview-overlay" style="position:absolute; inset:0; background:rgba(0,0,0,0.35); display:none;"></div>
+            <div id="theme-preview-card" style="position:relative; z-index:1; padding:20px; border-radius:10px; border-top:6px solid #22c55e;">
+              <img id="pv-logo" class="hidden" style="height:64px; width:auto; max-width:100%; object-fit:contain; margin-bottom:8px; border-radius:4px;" />
               <div id="pv-heading" style="font-weight:700; margin-bottom:6px;">Candidate Information Form</div>
-              <div id="pv-subtitle" style="font-size:12px; opacity:0.8; margin-bottom:14px;">Subtitle preview...</div>
+              <div id="pv-subtitle" style="opacity:0.85; margin-bottom:16px; line-height:1.4;">Subtitle preview...</div>
               <div style="margin-bottom:10px;">
                 <div style="font-size:12px; font-weight:600; margin-bottom:4px;">Full Name <span style="color:#ef4444;">*</span></div>
-                <div id="pv-input" style="padding:8px 10px; border-radius:6px; border:1px solid #334155; font-size:13px; opacity:0.8;">Sample Input Box</div>
+                <div id="pv-input" style="padding:8px 10px; border-radius:6px; border:1px solid #334155; font-size:13px; opacity:0.85;">Sample Input Box</div>
               </div>
               <div id="pv-btn" style="padding:10px; text-align:center; border-radius:6px; font-weight:600; color:#fff; font-size:13px; margin-top:12px;">Submit / Update Form</div>
             </div>
@@ -348,15 +454,16 @@
       <h3 style="margin:0;">Face Scan Auto-Sync</h3>
       <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeFaceScanModal()">X</button>
     </div>
-    <p class="small" style="margin:6px 0 0 0;">Apna chehra camera ke oval ke beech me seedha rakhein (roshni achi honi chahiye).</p>
+    <p class="small" style="margin:6px 0 0 0;">Apna chehra green circle ke andar seedha rakhein (roshni achi honi chahiye).</p>
     <div class="video-wrap">
-      <video id="face-scan-video" autoplay muted playsinline></video>
+      <video id="face-scan-video" class="video-mirrored" autoplay muted playsinline></video>
       <div class="face-oval"></div>
     </div>
     <div id="face-scan-status" class="small" style="min-height:22px; margin-bottom:10px; color:#93c5fd;">Initializing...</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-green" id="btn-manual-scan" onclick="scanFaceNow()" style="flex:1;">Scan & Match Now</button>
-      <button class="btn btn-outline" onclick="switchFaceScanCamera()">Switch Camera</button>
+      <button class="btn btn-green" id="btn-manual-scan" onclick="scanFaceNow()" style="flex:1;">Scan & Match</button>
+      <button class="btn btn-outline" onclick="toggleFaceScanMirror()">Flip / Seedha</button>
+      <button class="btn btn-outline" onclick="switchFaceScanCamera()">Switch Cam</button>
       <button class="btn btn-red" onclick="closeFaceScanModal()">Cancel</button>
     </div>
   </div>
@@ -384,15 +491,16 @@
         <video id="pc-video" autoplay muted playsinline></video>
         <div class="face-oval"></div>
       </div>
-      <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
         <button type="button" class="btn btn-green" style="flex:1;" onclick="captureAdminCameraPhoto()">Capture Photo</button>
-        <button type="button" class="btn btn-outline" onclick="switchAdminCamera()">Switch Camera</button>
+        <button type="button" class="btn btn-outline" onclick="toggleAdminCameraMirror()">Flip / Seedha</button>
+        <button type="button" class="btn btn-outline" onclick="switchAdminCamera()">Switch Cam</button>
         <button type="button" class="btn btn-outline" onclick="stopAdminPhotoCamera()">Stop</button>
       </div>
     </div>
 
     <div id="pc-preview-area" class="hidden" style="text-align:center; margin:12px 0;">
-      <img id="pc-preview-img" style="max-width:180px; max-height:220px; border-radius:8px; border:2px solid var(--border); object-fit:cover;" />
+      <img id="pc-preview-img" style="max-width:200px; max-height:240px; border-radius:8px; border:2px solid var(--border); object-fit:cover;" />
       <div id="pc-face-check-status" style="margin-top:6px;"></div>
     </div>
 
@@ -408,7 +516,7 @@
 <script>
   pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-  // ====== ZAROORI: GitHub par upload karte waqt niche quotes me apna Apps Script /exec URL paste karein ======
+  // ====== ZAROORI: Niche quotes ke andar apna Google Apps Script /exec URL paste karein ======
   const EXTERNAL_API_URL = "https://script.google.com/macros/s/AKfycbyvSdEY56yEzRIOEtc5-CdPRX8LUOChUTMr0r8A6PyMWGsnFUzU8sBYAe9m-HfCs9Xkug/exec";
 
   const FACE_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model";
@@ -438,8 +546,16 @@
     heading: "Candidate Information Form",
     subtitle: "Apna 12-digit Aadhaar Number dalein ya Face Scan karein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.",
     logoUrl: "",
+    logoFileId: "",
+    logoPreviewData: "",
+    logoSize: 72,
+    bgImageUrl: "",
+    bgImageFileId: "",
+    bgPreviewData: "",
+    bgOverlay: 0.35,
     fontFamily: "'Segoe UI', system-ui, sans-serif",
     headingSize: 24,
+    subtitleSize: 14,
     headingAlign: "left",
     pageBg: "#0f172a",
     cardBg: "#1e293b",
@@ -454,12 +570,13 @@
   let adminUnlocked = false;
   let lastSyncedAadhaar = "";
 
-  // Face AI State
+  // Face AI & Camera State
   let faceModelsLoaded = false;
   let faceModelsPromise = null;
   let cachedFaceIndex = null;
   let scanStream = null;
   let scanFacingMode = "user";
+  let scanMirrored = true;
   let scanLoopTimer = null;
   let scanBusy = false;
 
@@ -469,6 +586,7 @@
   let pcNewFaceDesc = "";
   let pcStream = null;
   let pcFacingMode = "environment";
+  let pcMirrored = false;
 
   function callServer(action, ...args) {
     if (IS_GAS) {
@@ -613,7 +731,7 @@
     showToast("Public Form Link copy ho gaya!");
   }
 
-  // ================= PUBLIC FACE SCAN AUTO-SYNC =================
+  // ================= PUBLIC FACE SCAN AUTO-SYNC (BIG + MIRROR FIX) =================
   async function openFaceScanModal() {
     document.getElementById("modal-face-scan").classList.remove("hidden");
     const st = document.getElementById("face-scan-status");
@@ -636,7 +754,7 @@
         return;
       }
 
-      st.textContent = `${cachedFaceIndex.length} faces ready! Chehra seedha rakhein, auto-scan chal raha hai...`;
+      st.textContent = `${cachedFaceIndex.length} faces ready! Chehra circle me seedha rakhein, auto-scan chal raha hai...`;
       startAutoScanLoop();
     } catch (err) {
       st.innerHTML = `<span style="color:#f87171;">Error: ${escapeHtml(err.message)}</span>`;
@@ -645,13 +763,21 @@
 
   async function startScanCamera() {
     stopScanCamera();
+    scanMirrored = (scanFacingMode === "user");
+    const vid = document.getElementById("face-scan-video");
+    vid.classList.toggle("video-mirrored", scanMirrored);
+
     scanStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: scanFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+      video: { facingMode: scanFacingMode },
       audio: false
     });
-    const vid = document.getElementById("face-scan-video");
     vid.srcObject = scanStream;
     await vid.play();
+  }
+
+  function toggleFaceScanMirror() {
+    scanMirrored = !scanMirrored;
+    document.getElementById("face-scan-video").classList.toggle("video-mirrored", scanMirrored);
   }
 
   function stopScanCamera() {
@@ -696,14 +822,10 @@
         return;
       }
 
-      let best = null;
-      let bestDist = 99;
+      let best = null, bestDist = 99;
       for (const item of cachedFaceIndex) {
         const d = faceapi.euclideanDistance(liveDesc, item.descriptor);
-        if (d < bestDist) {
-          bestDist = d;
-          best = item;
-        }
+        if (d < bestDist) { bestDist = d; best = item; }
       }
 
       if (best && bestDist <= FACE_MATCH_THRESHOLD) {
@@ -726,7 +848,7 @@
     scanBusy = false;
   }
 
-  // ================= ADMIN CHANGE PHOTO MODAL (BACHPAN PHOTO FIX) =================
+  // ================= ADMIN CHANGE PHOTO MODAL (HD + MIRROR FIX) =================
   function openPhotoChangeModal(aadhaar) {
     const rec = allRecordsData.rows.find(r => r.aadhaar === aadhaar);
     if (!rec) return;
@@ -749,18 +871,25 @@
   async function startAdminPhotoCamera() {
     stopAdminPhotoCamera();
     document.getElementById("pc-camera-area").classList.remove("hidden");
+    pcMirrored = (pcFacingMode === "user");
+    const vid = document.getElementById("pc-video");
+    vid.classList.toggle("video-mirrored", pcMirrored);
     try {
       pcStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: pcFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: pcFacingMode },
         audio: false
       });
-      const vid = document.getElementById("pc-video");
       vid.srcObject = pcStream;
       await vid.play();
     } catch (err) {
       alert("Camera permission error: " + err.message);
       stopAdminPhotoCamera();
     }
+  }
+
+  function toggleAdminCameraMirror() {
+    pcMirrored = !pcMirrored;
+    document.getElementById("pc-video").classList.toggle("video-mirrored", pcMirrored);
   }
 
   function stopAdminPhotoCamera() {
@@ -776,7 +905,7 @@
     await startAdminPhotoCamera();
   }
 
-  function resizeSourceToJpeg(imgOrVideo, maxSide = 600) {
+  function resizeSourceToJpeg(imgOrVideo, maxSide = 1200, mirror = false, quality = 0.98) {
     const w = imgOrVideo.videoWidth || imgOrVideo.naturalWidth || imgOrVideo.width;
     const h = imgOrVideo.videoHeight || imgOrVideo.naturalHeight || imgOrVideo.height;
     const scale = Math.min(1, maxSide / Math.max(w, h));
@@ -786,14 +915,20 @@
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    if (mirror) {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.drawImage(imgOrVideo, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.94);
+    return canvas.toDataURL("image/jpeg", quality);
   }
 
   async function captureAdminCameraPhoto() {
     const vid = document.getElementById("pc-video");
     if (!vid || vid.readyState < 2) return;
-    const dataUrl = resizeSourceToJpeg(vid, 600);
+    const dataUrl = resizeSourceToJpeg(vid, 1200, pcMirrored, 0.98);
     stopAdminPhotoCamera();
     await processAdminSelectedPhoto(dataUrl);
   }
@@ -805,7 +940,7 @@
     const reader = new FileReader();
     reader.onload = async () => {
       const img = await loadImageFromDataUrl(reader.result);
-      const resized = resizeSourceToJpeg(img, 600);
+      const resized = resizeSourceToJpeg(img, 1200, false, 0.98);
       await processAdminSelectedPhoto(resized);
     };
     reader.readAsDataURL(file);
@@ -845,7 +980,7 @@
     try {
       await callServer("updateCandidatePhoto", pcTargetRecord.aadhaar, pcNewPhotoBase64, pcNewFaceDesc);
       cachedFaceIndex = null;
-      showToast(`${pcTargetRecord.name || "Candidate"} ki nayi photo aur Face AI update ho gayi!`);
+      showToast(`${pcTargetRecord.name || "Candidate"} ki nayi HD photo aur Face AI update ho gayi!`);
       closePhotoChangeModal();
       loadAllRecords();
     } catch (err) {
@@ -855,12 +990,10 @@
     btn.textContent = "Save New Photo & Update Face AI";
   }
 
-  // ================= GENERATE MISSING FACE DATA (PURANE RECORDS KE LIYE) =================
+  // ================= GENERATE MISSING FACE DATA =================
   async function generateMissingFaceData() {
     const missing = allRecordsData.rows.filter(r => r.Photo_FileId && r.Has_Face !== "Yes");
-    if (!missing.length) {
-      return showToast("Sabhi records ka Face AI Data pehle se ready hai!");
-    }
+    if (!missing.length) return showToast("Sabhi records ka Face AI Data pehle se ready hai!");
 
     const btn = document.getElementById("btn-gen-missing-face");
     const status = document.getElementById("export-status");
@@ -890,7 +1023,7 @@
       }
 
       cachedFaceIndex = null;
-      status.textContent = `Complete! ${successCount} / ${missing.length} records ka Face AI Data ban gaya. (Jinme nahi bana unki 'Change Photo' se nayi photo dalein.)`;
+      status.textContent = `Complete! ${successCount} / ${missing.length} records ka Face AI Data ban gaya.`;
       showToast(`${successCount} records Face Scan ke liye ready ho gaye!`);
       loadAllRecords();
     } catch (err) {
@@ -899,7 +1032,7 @@
     btn.disabled = false;
   }
 
-  // ================= FORM THEME ENGINE =================
+  // ================= FORM THEME, LOGO & BACKGROUND PICTURE ENGINE =================
   function isLightHex(hex) {
     const clean = (hex || "#0f172a").replace("#", "");
     if (clean.length !== 6) return false;
@@ -913,6 +1046,14 @@
     const saved = await callServer("getThemeSettings");
     if (saved) currentTheme = Object.assign({}, currentTheme, saved);
     applyThemeToPublicForm(currentTheme);
+  }
+
+  function resolveLogoSrc(th) {
+    return (th.logoPreviewData && th.logoPreviewData.trim()) || (th.logoUrl && th.logoUrl.trim()) || "";
+  }
+
+  function resolveBgSrc(th) {
+    return (th.bgPreviewData && th.bgPreviewData.trim()) || (th.bgImageUrl && th.bgImageUrl.trim()) || "";
   }
 
   function applyThemeToPublicForm(th) {
@@ -936,13 +1077,32 @@
     hEl.textContent = th.heading || "Candidate Information Form";
     hEl.style.fontSize = (th.headingSize || 24) + "px";
     hEl.style.color = th.headingColor;
-    subEl.textContent = th.subtitle || "";
 
-    if (th.logoUrl && th.logoUrl.trim()) {
-      logoEl.src = th.logoUrl.trim();
+    subEl.textContent = th.subtitle || "";
+    subEl.style.fontSize = (th.subtitleSize || 14) + "px";
+    subEl.style.color = th.textColor;
+
+    const logoSrc = resolveLogoSrc(th);
+    if (logoSrc) {
+      logoEl.src = logoSrc;
+      logoEl.style.height = (th.logoSize || 72) + "px";
+      logoEl.style.display = "block";
+      logoEl.style.margin = (th.headingAlign === "center") ? "0 auto 10px auto" : "0 0 10px 0";
       logoEl.classList.remove("hidden");
     } else {
       logoEl.classList.add("hidden");
+    }
+
+    const bgSrc = resolveBgSrc(th);
+    const bgLayer = document.getElementById("form-bg-layer");
+    const bgOverlay = document.getElementById("form-bg-overlay");
+    if (bgSrc) {
+      bgLayer.style.backgroundImage = `url("${bgSrc}")`;
+      bgOverlay.style.background = `rgba(0, 0, 0, ${isNaN(th.bgOverlay) ? 0.35 : th.bgOverlay})`;
+      document.body.classList.add("has-bg-image");
+    } else {
+      bgLayer.style.backgroundImage = "none";
+      document.body.classList.remove("has-bg-image");
     }
   }
 
@@ -950,8 +1110,12 @@
     document.getElementById("th-heading").value = th.heading || "";
     document.getElementById("th-subtitle").value = th.subtitle || "";
     document.getElementById("th-logo").value = th.logoUrl || "";
+    document.getElementById("th-logosize").value = th.logoSize || 72;
+    document.getElementById("th-bgurl").value = th.bgImageUrl || "";
+    document.getElementById("th-bgoverlay").value = isNaN(th.bgOverlay) ? 0.35 : th.bgOverlay;
     document.getElementById("th-font").value = th.fontFamily || "'Segoe UI', system-ui, sans-serif";
     document.getElementById("th-hsize").value = th.headingSize || 24;
+    document.getElementById("th-subsize").value = th.subtitleSize || 14;
     document.getElementById("th-halign").value = th.headingAlign || "left";
     document.getElementById("th-pagebg").value = th.pageBg || "#0f172a";
     document.getElementById("th-cardbg").value = th.cardBg || "#1e293b";
@@ -966,8 +1130,16 @@
       heading: document.getElementById("th-heading").value.trim() || "Candidate Information Form",
       subtitle: document.getElementById("th-subtitle").value.trim(),
       logoUrl: document.getElementById("th-logo").value.trim(),
+      logoFileId: currentTheme.logoFileId || "",
+      logoPreviewData: currentTheme.logoPreviewData || "",
+      logoSize: parseInt(document.getElementById("th-logosize").value, 10) || 72,
+      bgImageUrl: document.getElementById("th-bgurl").value.trim(),
+      bgImageFileId: currentTheme.bgImageFileId || "",
+      bgPreviewData: currentTheme.bgPreviewData || "",
+      bgOverlay: parseFloat(document.getElementById("th-bgoverlay").value) || 0,
       fontFamily: document.getElementById("th-font").value,
       headingSize: parseInt(document.getElementById("th-hsize").value, 10) || 24,
+      subtitleSize: parseInt(document.getElementById("th-subsize").value, 10) || 14,
       headingAlign: document.getElementById("th-halign").value,
       pageBg: document.getElementById("th-pagebg").value,
       cardBg: document.getElementById("th-cardbg").value,
@@ -977,10 +1149,76 @@
     };
   }
 
+  async function handleThemeImageUpload(e, assetType) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const lbl = document.getElementById(assetType === "logo" ? "lbl-upload-logo" : "lbl-upload-bg");
+    const oldText = lbl.childNodes[0].nodeValue;
+    lbl.childNodes[0].nodeValue = "Uploading... ";
+
+    try {
+      const rawDataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const img = await loadImageFromDataUrl(rawDataUrl);
+      const canvas = document.createElement("canvas");
+      const maxSide = assetType === "logo" ? 450 : 1400;
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      // Logo ko PNG rakhein (transparent support), background ko sharp JPEG
+      const outDataUrl = (assetType === "logo" && file.type === "image/png")
+        ? canvas.toDataURL("image/png")
+        : canvas.toDataURL("image/jpeg", assetType === "logo" ? 0.92 : 0.85);
+
+      const res = await callServer("uploadThemeAsset", assetType, outDataUrl);
+      if (assetType === "logo") {
+        currentTheme.logoFileId = res.fileId;
+        currentTheme.logoPreviewData = res.dataUrl;
+        document.getElementById("th-logo").value = "";
+        showToast("Logo upload aur save ho gaya!");
+      } else {
+        currentTheme.bgImageFileId = res.fileId;
+        currentTheme.bgPreviewData = res.dataUrl;
+        document.getElementById("th-bgurl").value = "";
+        showToast("Background picture upload aur save ho gayi!");
+      }
+      updateThemePreview();
+      applyThemeToPublicForm(readThemeFromInputs());
+    } catch (err) {
+      alert("Upload Error: " + err.message);
+    }
+    lbl.childNodes[0].nodeValue = oldText;
+    e.target.value = "";
+  }
+
+  function removeThemeAsset(assetType) {
+    if (assetType === "logo") {
+      currentTheme.logoFileId = "";
+      currentTheme.logoPreviewData = "";
+      document.getElementById("th-logo").value = "";
+    } else {
+      currentTheme.bgImageFileId = "";
+      currentTheme.bgPreviewData = "";
+      document.getElementById("th-bgurl").value = "";
+    }
+    updateThemePreview();
+    showToast((assetType === "logo" ? "Logo" : "Background") + " hata diya gaya — ab 'Save Theme' click karein.");
+  }
+
   function updateThemePreview() {
     const th = readThemeFromInputs();
     const lightCard = isLightHex(th.cardBg);
     const outer = document.getElementById("theme-preview-outer");
+    const overlay = document.getElementById("theme-preview-overlay");
     const card = document.getElementById("theme-preview-card");
     const logo = document.getElementById("pv-logo");
     const h = document.getElementById("pv-heading");
@@ -988,7 +1226,19 @@
     const inp = document.getElementById("pv-input");
     const btn = document.getElementById("pv-btn");
 
-    outer.style.background = th.pageBg;
+    document.getElementById("th-overlay-val").textContent = Math.round(th.bgOverlay * 100) + "%";
+
+    outer.style.backgroundColor = th.pageBg;
+    const bgSrc = resolveBgSrc(th);
+    if (bgSrc) {
+      outer.style.backgroundImage = `url("${bgSrc}")`;
+      overlay.style.display = "block";
+      overlay.style.background = `rgba(0, 0, 0, ${th.bgOverlay})`;
+    } else {
+      outer.style.backgroundImage = "none";
+      overlay.style.display = "none";
+    }
+
     card.style.background = th.cardBg;
     card.style.color = th.textColor;
     card.style.fontFamily = th.fontFamily;
@@ -998,11 +1248,15 @@
     h.style.color = th.headingColor;
     h.style.fontSize = th.headingSize + "px";
     h.style.textAlign = th.headingAlign;
+
     sub.textContent = th.subtitle;
+    sub.style.fontSize = th.subtitleSize + "px";
     sub.style.textAlign = th.headingAlign;
 
-    if (th.logoUrl) {
-      logo.src = th.logoUrl;
+    const logoSrc = resolveLogoSrc(th);
+    if (logoSrc) {
+      logo.src = logoSrc;
+      logo.style.height = Math.min(th.logoSize, 120) + "px";
       logo.classList.remove("hidden");
       logo.style.display = "block";
       logo.style.margin = th.headingAlign === "center" ? "0 auto 8px auto" : "0 0 8px 0";
@@ -1029,10 +1283,13 @@
   }
 
   async function saveThemeToServer() {
-    const res = await callServer("saveThemeSettings", readThemeFromInputs());
+    const payload = readThemeFromInputs();
+    delete payload.logoPreviewData;
+    delete payload.bgPreviewData;
+    const res = await callServer("saveThemeSettings", payload);
     currentTheme = res.theme;
     applyThemeToPublicForm(currentTheme);
-    showToast("Form Theme save ho gaya!");
+    showToast("Form Theme, Logo aur Background save ho gaya!");
   }
 
   // ================= SETTINGS & PASSWORD =================
@@ -1059,7 +1316,6 @@
     applyCropInputs(res.crop);
     showToast("Photo crop settings permanent save ho gayi!");
   }
-
   async function saveSettingsTabCrop() {
     const crop = {
       x: parseFloat(document.getElementById("set-crop-x").value),
@@ -1098,6 +1354,7 @@
       msg.innerHTML = `<span class="badge badge-err">${escapeHtml(err.message)}</span>`;
     }
   }
+
   // ================= PUBLIC FORM + VALIDATION + AUTO SYNC & LOCK =================
   async function loadFormFields() {
     formFields = await callServer("getFormFields");
@@ -1284,7 +1541,7 @@
     }
   }
 
-  // ================= PURE ENGLISH ADDRESS & 6x HD E-AADHAAR EXTRACTOR =================
+  // ================= PURE ENGLISH ADDRESS & ULTRA HD E-AADHAAR EXTRACTOR =================
   function getPasswordForFile(fileName) {
     const raw = document.getElementById("bulk-passwords").value.trim();
     const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
@@ -1454,6 +1711,7 @@
     document.getElementById("bulk-preview-table").classList.remove("hidden");
     const prog = document.getElementById("bulk-progress");
     const autoFace = document.getElementById("bulk-auto-face").checked;
+    const hdScale = parseFloat(document.getElementById("bulk-hd-scale").value) || 8.0;
 
     if (autoFace) {
       try { await ensureFaceModelsLoaded(msg => prog.textContent = msg); }
@@ -1495,8 +1753,7 @@
       const textContent = await page.getTextContent();
       const parsed = parseAadhaarPage(textContent, baseViewport.width);
 
-      // 6x HD Direct Photo Crop
-      const hdScale = 6.0;
+      // Ultra HD Direct Photo Crop (8x / 10x scale, 100% JPEG quality)
       const hdViewport = page.getViewport({ scale: hdScale });
       const sx = Math.round(hdViewport.width * cx);
       const sy = Math.round(hdViewport.height * cy);
@@ -1511,7 +1768,7 @@
       cropCtx.fillRect(0, 0, sw, sh);
       cropCtx.imageSmoothingEnabled = true;
       cropCtx.imageSmoothingQuality = "high";
-      await page.render({ canvasContext: cropCtx, viewport: cropViewport }).promise;
+      await page.render({ canvasContext: cropCtx, viewport: cropViewport, intent: "print" }).promise;
       const photoBase64 = cropCanvas.toDataURL("image/jpeg", 1.0);
 
       let faceDesc = "";
@@ -1537,7 +1794,7 @@
 
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td style="text-align:center;"><img src="${photoBase64}" class="thumb" />${faceTag}</td>
+        <td style="text-align:center;"><img src="${photoBase64}" class="thumb" />${faceTag}<div class="small">${sw}x${sh}px</div></td>
         <td><input value="${escapeHtml(parsed.name)}" onchange="extractedQueue[${idx}].name=this.value" /></td>
         <td><input value="${escapeHtml(parsed.aadhaar)}" onchange="extractedQueue[${idx}].aadhaar=this.value" /></td>
         <td><input value="${escapeHtml(parsed.dob)}" onchange="extractedQueue[${idx}].dob=this.value" /></td>
@@ -1556,7 +1813,7 @@
       tbody.appendChild(tr);
     }
 
-    prog.textContent = `Extraction complete! ${extractedQueue.length} files ready to save.`;
+    prog.textContent = `Extraction complete! ${extractedQueue.length} Ultra HD files ready to save.`;
     if (extractedQueue.length > 0) document.getElementById("btn-save-bulk").classList.remove("hidden");
   }
 
@@ -1576,7 +1833,7 @@
     }
     cachedFaceIndex = null;
     btn.disabled = false;
-    showToast("Bulk save complete! HD Photos, Face AI aur Data save ho gaye.");
+    showToast("Bulk save complete! Ultra HD Photos, Face AI aur Data save ho gaye.");
   }
 
   // ================= RECORDS, CHECKBOX SELECTION & EXPORTS =================
