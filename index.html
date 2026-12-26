@@ -9,12 +9,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.min.js"></script>
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --border: #334155;
       --text: #f1f5f9; --muted: #94a3b8; --accent: #3b82f6;
       --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
-      /* Public Form Theme Variables */
       --f-page-bg: #0f172a; --f-card-bg: #1e293b; --f-heading: #f8fafc;
       --f-text: #f1f5f9; --f-accent: #22c55e; --f-font: 'Segoe UI', system-ui, sans-serif;
       --f-input-bg: #0f172a; --f-input-border: #334155;
@@ -22,14 +22,15 @@
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; transition: background 0.2s; }
     body.mode-form { background: var(--f-page-bg); }
-    .container { max-width: 1220px; margin: 0 auto; }
+    .container { max-width: 1240px; margin: 0 auto; }
     .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
     .topbar h1 { margin: 0; font-size: 19px; }
-    .btn { background: var(--accent); color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; white-space: nowrap; }
     .btn:hover { opacity: 0.9; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-green { background: var(--green); color: #052e16; }
     .btn-red { background: var(--red); }
+    .btn-amber { background: var(--amber); color: #1e293b; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -45,12 +46,15 @@
     .input-invalid { border-color: var(--red) !important; box-shadow: 0 0 0 1px var(--red); }
     .field-err { color: #f87171; font-size: 12px; margin-top: 4px; font-weight: 600; }
     .locked-field { opacity: 0.72; cursor: not-allowed !important; }
+    .aadhaar-row { display: flex; gap: 8px; align-items: stretch; }
+    .aadhaar-row input { flex: 1; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
-    .badge { display: inline-block; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 4px; }
     .badge-ok { background: rgba(34,197,94,0.16); color: #22c55e; border: 1px solid #16a34a; }
     .badge-info { background: rgba(59,130,246,0.16); color: #60a5fa; border: 1px solid #2563eb; }
+    .badge-warn { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid #d97706; }
     .badge-err { background: rgba(239,68,68,0.16); color: #ef4444; border: 1px solid #dc2626; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 7px; text-align: left; vertical-align: middle; }
@@ -60,7 +64,14 @@
     .hidden { display: none !important; }
     .small { font-size: 12px; color: var(--muted); }
     .chk { width: 17px; height: 17px; cursor: pointer; accent-color: var(--green); }
-    .toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #f1f5f9; border: 1px solid var(--accent); padding: 12px 18px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); z-index: 999; display: none; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #f1f5f9; border: 1px solid var(--accent); padding: 12px 18px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); z-index: 1200; display: none; }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.82); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1100; }
+    .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; max-width: 480px; color: var(--text); box-shadow: 0 18px 40px rgba(0,0,0,0.6); }
+    .video-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 8px; overflow: hidden; margin: 12px 0; border: 2px solid var(--border); }
+    .video-wrap video { width: 100%; height: 100%; object-fit: cover; }
+    .face-oval { position: absolute; top: 50%; left: 50%; width: 52%; height: 74%; transform: translate(-50%, -50%); border: 2px dashed rgba(34,197,94,0.85); border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 999px rgba(0,0,0,0.28); }
 
     /* Public Form Custom Theme Scope */
     #view-form {
@@ -79,15 +90,9 @@
       color: var(--f-text);
       border-color: var(--f-input-border);
     }
-    #view-form input:focus, #view-form textarea:focus, #view-form select:focus {
-      border-color: var(--f-accent);
-    }
+    #view-form input:focus, #view-form textarea:focus, #view-form select:focus { border-color: var(--f-accent); }
     #view-form .small { color: var(--f-text); opacity: 0.72; }
-    #btn-submit-form {
-      background: var(--f-accent);
-      color: #ffffff;
-      border: none;
-    }
+    #btn-submit-form { background: var(--f-accent); color: #ffffff; border: none; }
   </style>
 </head>
 <body>
@@ -106,13 +111,13 @@
     <div id="form-header-area" style="margin-bottom:16px;">
       <img id="form-logo-img" class="hidden" style="max-height:64px; margin-bottom:10px; border-radius:6px;" />
       <h2 id="form-main-heading" style="margin:0 0 6px 0;">Candidate Information Form</h2>
-      <p id="form-main-subtitle" class="small" style="margin:0;">Apna 12-digit Aadhaar Number dalein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.</p>
+      <p id="form-main-subtitle" class="small" style="margin:0;">Apna 12-digit Aadhaar Number dalein ya Face Scan karein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.</p>
     </div>
 
     <div id="form-photo-box" class="hidden" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
       <div style="display:flex; align-items:center; gap:12px;">
         <img id="form-photo-preview" class="thumb" style="width:72px; height:88px;" />
-        <div class="small">e-Aadhaar Photo Synced</div>
+        <div class="small">Candidate Photo Synced</div>
       </div>
       <button type="button" class="btn btn-outline" style="color:inherit; border-color:currentColor;" onclick="resetPublicForm()">Change Aadhaar / Reset</button>
     </div>
@@ -145,17 +150,22 @@
 
     <!-- TAB 1: BULK UPLOAD -->
     <div id="tab-bulk" class="card">
-      <h3 style="margin-top:0;">Bulk e-Aadhaar PDF Upload & Auto Extract</h3>
+      <h3 style="margin-top:0;">Bulk e-Aadhaar PDF Upload (6x HD Photo + Face AI)</h3>
       <div class="grid-2">
         <div class="form-group">
           <label>Select Multiple e-Aadhaar PDFs</label>
           <input type="file" id="bulk-files" accept="application/pdf" multiple />
-          <div class="small" style="margin-top:4px;">Tip: Agar PDF locked hai aur filename password jaisa hai (jaise <code>RAVI1998.pdf</code>), to system auto-unlock kar lega.</div>
+          <div class="small" style="margin-top:4px;">Tip: Locked PDF ka naam password jaisa ho (e.g. <code>RAVI1998.pdf</code>) to auto-unlock ho jayega.</div>
         </div>
         <div class="form-group">
           <label>Optional Password List (agar filename password nahi hai)</label>
           <textarea id="bulk-passwords" rows="2" placeholder="Format: filename.pdf=RAVI1998 (har line me ek) ya common password likhein"></textarea>
         </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+        <input type="checkbox" id="bulk-auto-face" class="chk" checked />
+        <label for="bulk-auto-face" style="margin:0; cursor:pointer;">Bulk extract ke saath Face AI Code bhi auto-generate karein (Face Scan Sync ke liye)</label>
       </div>
 
       <details style="margin-bottom:14px;">
@@ -172,7 +182,7 @@
       </details>
 
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
-        <button class="btn" onclick="processBulkPDFs()">Extract Selected PDFs</button>
+        <button class="btn" onclick="processBulkPDFs()">Extract Selected PDFs (HD)</button>
         <button class="btn btn-green hidden" id="btn-save-bulk" onclick="saveAllExtracted()">Save All to Google Sheet & Drive</button>
       </div>
 
@@ -181,7 +191,7 @@
         <table id="bulk-preview-table" class="hidden">
           <thead>
             <tr>
-              <th>Photo</th><th>Name</th><th>Aadhaar No</th><th>DOB</th><th>Gender</th><th>Mobile</th><th>Address</th><th>Status</th>
+              <th>HD Photo & Face AI</th><th>Name</th><th>Aadhaar No</th><th>DOB</th><th>Gender</th><th>Mobile</th><th>Address</th><th>Status</th>
             </tr>
           </thead>
           <tbody id="bulk-preview-body"></tbody>
@@ -189,15 +199,16 @@
       </div>
     </div>
 
-    <!-- TAB 2: RECORDS & EXPORTS -->
+    <!-- TAB 2: RECORDS & EXPORTS + ADMIN PHOTO CHANGE -->
     <div id="tab-records" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="record-search" placeholder="Search Name / Aadhaar / Mobile..." oninput="renderRecordsTable()" style="width:260px;" />
+          <input type="text" id="record-search" placeholder="Search Name / Aadhaar / Mobile..." oninput="renderRecordsTable()" style="width:240px;" />
           <span id="selected-count-badge" class="badge badge-info" style="margin-top:0;">Selected: 0</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-outline" onclick="loadAllRecords()">Refresh</button>
+          <button class="btn btn-amber" id="btn-gen-missing-face" onclick="generateMissingFaceData()">Generate Missing Face Data</button>
           <button class="btn btn-green" onclick="exportToExcel()">Export Excel (.xlsx)</button>
           <button class="btn" onclick="exportPhotosZip()">Export Photos ZIP (Name_DOB)</button>
         </div>
@@ -216,7 +227,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
         <div>
           <h3 style="margin:0;">Manage Form Labels & Validation Rules</h3>
-          <div class="small" style="margin-top:4px;">Rule Value guide: <code>Exact Length</code> me number dalein (e.g. <code>6</code>), <code>Min-Max Length</code> me range dalein (e.g. <code>3-20</code>), <code>Custom Regex</code> me pattern dalein.</div>
+          <div class="small" style="margin-top:4px;">Rule Value guide: <code>Exact Length</code> me number (e.g. <code>6</code>), <code>Min-Max Length</code> me range (e.g. <code>3-20</code>), <code>Custom Regex</code> me pattern dalein.</div>
         </div>
         <div style="display:flex; gap:8px;">
           <button class="btn btn-outline" onclick="addNewFieldRow()">+ Add New Field</button>
@@ -227,16 +238,9 @@
         <table>
           <thead>
             <tr>
-              <th>Field Key</th>
-              <th>Label Name</th>
-              <th>Type</th>
-              <th>Dropdown Options</th>
-              <th>Validation Rule</th>
-              <th>Rule Value</th>
-              <th>Custom Error Msg</th>
-              <th>Req?</th>
-              <th>Show?</th>
-              <th>Action</th>
+              <th>Field Key</th><th>Label Name</th><th>Type</th><th>Dropdown Options</th>
+              <th>Validation Rule</th><th>Rule Value</th><th>Custom Error Msg</th>
+              <th>Req?</th><th>Show?</th><th>Action</th>
             </tr>
           </thead>
           <tbody id="fields-editor-body"></tbody>
@@ -259,18 +263,9 @@
 
       <div class="grid-2">
         <div>
-          <div class="form-group">
-            <label>Form Main Heading</label>
-            <input type="text" id="th-heading" oninput="updateThemePreview()" />
-          </div>
-          <div class="form-group">
-            <label>Form Subtitle / Instructions</label>
-            <textarea id="th-subtitle" rows="2" oninput="updateThemePreview()"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Logo Image URL (Optional — direct image link)</label>
-            <input type="text" id="th-logo" placeholder="https://example.com/logo.png" oninput="updateThemePreview()" />
-          </div>
+          <div class="form-group"><label>Form Main Heading</label><input type="text" id="th-heading" oninput="updateThemePreview()" /></div>
+          <div class="form-group"><label>Form Subtitle / Instructions</label><textarea id="th-subtitle" rows="2" oninput="updateThemePreview()"></textarea></div>
+          <div class="form-group"><label>Logo Image URL (Optional)</label><input type="text" id="th-logo" placeholder="https://example.com/logo.png" oninput="updateThemePreview()" /></div>
           <div class="grid-3">
             <div class="form-group">
               <label>Font Family</label>
@@ -282,10 +277,7 @@
                 <option value="'Merriweather', serif">Merriweather (Classic)</option>
               </select>
             </div>
-            <div class="form-group">
-              <label>Heading Size (px)</label>
-              <input type="number" id="th-hsize" min="16" max="38" value="24" oninput="updateThemePreview()" />
-            </div>
+            <div class="form-group"><label>Heading Size (px)</label><input type="number" id="th-hsize" min="16" max="38" value="24" oninput="updateThemePreview()" /></div>
             <div class="form-group">
               <label>Heading Alignment</label>
               <select id="th-halign" onchange="updateThemePreview()">
@@ -294,7 +286,6 @@
               </select>
             </div>
           </div>
-
           <div class="grid-3">
             <div class="form-group"><label>Page Background</label><input type="color" id="th-pagebg" oninput="updateThemePreview()" /></div>
             <div class="form-group"><label>Form Card Color</label><input type="color" id="th-cardbg" oninput="updateThemePreview()" /></div>
@@ -304,7 +295,6 @@
           </div>
         </div>
 
-        <!-- LIVE THEME PREVIEW -->
         <div>
           <label>Live Form Preview</label>
           <div id="theme-preview-outer" style="padding:20px; border-radius:10px; border:1px solid var(--border); min-height:330px;">
@@ -328,18 +318,9 @@
       <div class="grid-2">
         <div style="border:1px solid var(--border); padding:16px; border-radius:8px;">
           <h3 style="margin-top:0;">Change Admin Password / PIN</h3>
-          <div class="form-group">
-            <label>Current Password / PIN</label>
-            <input type="password" id="pwd-current" placeholder="Purana password dalein" />
-          </div>
-          <div class="form-group">
-            <label>New Password / PIN (min 4 chars)</label>
-            <input type="password" id="pwd-new" placeholder="Naya password dalein" />
-          </div>
-          <div class="form-group">
-            <label>Confirm New Password</label>
-            <input type="password" id="pwd-confirm" placeholder="Naya password dobara dalein" />
-          </div>
+          <div class="form-group"><label>Current Password / PIN</label><input type="password" id="pwd-current" placeholder="Purana password dalein" /></div>
+          <div class="form-group"><label>New Password / PIN (min 4 chars)</label><input type="password" id="pwd-new" placeholder="Naya password dalein" /></div>
+          <div class="form-group"><label>Confirm New Password</label><input type="password" id="pwd-confirm" placeholder="Naya password dobara dalein" /></div>
           <button class="btn btn-green" onclick="updateAdminPassword()">Update Password</button>
           <div id="pwd-msg" class="small" style="margin-top:10px;"></div>
         </div>
@@ -360,14 +341,78 @@
   </div>
 </div>
 
+<!-- ================= MODAL 1: PUBLIC FACE SCAN SYNC ================= -->
+<div id="modal-face-scan" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">Face Scan Auto-Sync</h3>
+      <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeFaceScanModal()">X</button>
+    </div>
+    <p class="small" style="margin:6px 0 0 0;">Apna chehra camera ke oval ke beech me seedha rakhein (roshni achi honi chahiye).</p>
+    <div class="video-wrap">
+      <video id="face-scan-video" autoplay muted playsinline></video>
+      <div class="face-oval"></div>
+    </div>
+    <div id="face-scan-status" class="small" style="min-height:22px; margin-bottom:10px; color:#93c5fd;">Initializing...</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-green" id="btn-manual-scan" onclick="scanFaceNow()" style="flex:1;">Scan & Match Now</button>
+      <button class="btn btn-outline" onclick="switchFaceScanCamera()">Switch Camera</button>
+      <button class="btn btn-red" onclick="closeFaceScanModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL 2: ADMIN CHANGE PHOTO (BACHPAN PHOTO FIX) ================= -->
+<div id="modal-photo-change" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">Update Candidate Photo & Face AI</h3>
+      <button class="btn btn-outline" style="padding:4px 10px;" onclick="closePhotoChangeModal()">X</button>
+    </div>
+    <div id="pc-candidate-info" class="small" style="margin:6px 0 12px 0; color:#93c5fd;"></div>
+
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <label class="btn btn-outline" style="margin:0; flex:1; text-align:center; cursor:pointer;">
+        Upload New Photo
+        <input type="file" id="pc-file-input" accept="image/*" style="display:none;" onchange="handleAdminPhotoUpload(event)" />
+      </label>
+      <button type="button" class="btn" style="flex:1;" onclick="startAdminPhotoCamera()">Take Live Photo</button>
+    </div>
+
+    <div id="pc-camera-area" class="hidden">
+      <div class="video-wrap">
+        <video id="pc-video" autoplay muted playsinline></video>
+        <div class="face-oval"></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button type="button" class="btn btn-green" style="flex:1;" onclick="captureAdminCameraPhoto()">Capture Photo</button>
+        <button type="button" class="btn btn-outline" onclick="switchAdminCamera()">Switch Camera</button>
+        <button type="button" class="btn btn-outline" onclick="stopAdminPhotoCamera()">Stop</button>
+      </div>
+    </div>
+
+    <div id="pc-preview-area" class="hidden" style="text-align:center; margin:12px 0;">
+      <img id="pc-preview-img" style="max-width:180px; max-height:220px; border-radius:8px; border:2px solid var(--border); object-fit:cover;" />
+      <div id="pc-face-check-status" style="margin-top:6px;"></div>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button type="button" class="btn btn-green" id="btn-pc-save" disabled onclick="saveAdminChangedPhoto()" style="flex:1;">Save New Photo & Update Face AI</button>
+      <button type="button" class="btn btn-outline" onclick="closePhotoChangeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
   pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-  // Bina Incognito ke har mobile par chalane ke liye:
-  // Jab is file ko Netlify Drop / GitHub Pages par rakhein, to niche apna Apps Script /exec URL paste karein:
+  // ====== ZAROORI: GitHub par upload karte waqt niche quotes me apna Apps Script /exec URL paste karein ======
   const EXTERNAL_API_URL = "https://script.google.com/macros/s/AKfycbyvSdEY56yEzRIOEtc5-CdPRX8LUOChUTMr0r8A6PyMWGsnFUzU8sBYAe9m-HfCs9Xkug/exec";
+
+  const FACE_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model";
+  const FACE_MATCH_THRESHOLD = 0.52;
 
   const IS_GAS = (typeof google !== "undefined" && google.script && google.script.run);
   const RAW_APP_URL = "<?= appUrl ?>";
@@ -376,7 +421,6 @@
   const INITIAL_PAGE = IS_GAS ? RAW_INITIAL_PAGE : (new URLSearchParams(window.location.search).get("page") || "form");
 
   const AADHAAR_LOCK_KEYS = ["aadhaar", "name", "dob", "gender", "mobile", "address"];
-
   const VALIDATION_OPTIONS = [
     { v: "none", t: "None" },
     { v: "number", t: "Number Only" },
@@ -392,7 +436,7 @@
   let formFields = [];
   let currentTheme = {
     heading: "Candidate Information Form",
-    subtitle: "Apna 12-digit Aadhaar Number dalein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.",
+    subtitle: "Apna 12-digit Aadhaar Number dalein ya Face Scan karein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.",
     logoUrl: "",
     fontFamily: "'Segoe UI', system-ui, sans-serif",
     headingSize: 24,
@@ -410,16 +454,30 @@
   let adminUnlocked = false;
   let lastSyncedAadhaar = "";
 
+  // Face AI State
+  let faceModelsLoaded = false;
+  let faceModelsPromise = null;
+  let cachedFaceIndex = null;
+  let scanStream = null;
+  let scanFacingMode = "user";
+  let scanLoopTimer = null;
+  let scanBusy = false;
+
+  // Admin Photo Change State
+  let pcTargetRecord = null;
+  let pcNewPhotoBase64 = "";
+  let pcNewFaceDesc = "";
+  let pcStream = null;
+  let pcFacingMode = "environment";
+
   function callServer(action, ...args) {
     if (IS_GAS) {
       return new Promise((resolve, reject) => {
-        google.script.run
-          .withSuccessHandler(resolve)
-          .withFailureHandler(reject)[action](...args);
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[action](...args);
       });
     }
     if (!EXTERNAL_API_URL) {
-      return Promise.reject(new Error("EXTERNAL_API_URL khali hai. Apna Google Apps Script /exec link paste karein."));
+      return Promise.reject(new Error("EXTERNAL_API_URL khali hai. index.html me apna Apps Script /exec link paste karein."));
     }
     return fetch(EXTERNAL_API_URL, {
       method: "POST",
@@ -440,6 +498,49 @@
     t.textContent = msg;
     t.style.display = "block";
     setTimeout(() => t.style.display = "none", 3500);
+  }
+
+  // ================= FACE AI HELPER FUNCTIONS =================
+  async function ensureFaceModelsLoaded(onProgress) {
+    if (faceModelsLoaded) return true;
+    if (faceModelsPromise) return faceModelsPromise;
+    faceModelsPromise = (async () => {
+      if (typeof faceapi === "undefined") throw new Error("Face AI library load nahi hui (internet check karein).");
+      if (onProgress) onProgress("Face AI models download ho rahe hain (sirf pehli baar)...");
+      await faceapi.nets.ssdMobilenetv1.loadFromUri(FACE_MODEL_URL);
+      await faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODEL_URL);
+      await faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL);
+      faceModelsLoaded = true;
+      return true;
+    })();
+    return faceModelsPromise;
+  }
+
+  function encodeDescriptor(float32Arr) {
+    return JSON.stringify(Array.from(float32Arr).map(v => Number(v.toFixed(4))));
+  }
+
+  async function extractFaceDescriptorFromSource(imgOrVideo) {
+    await ensureFaceModelsLoaded();
+    const opts = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35 });
+    const det = await faceapi.detectSingleFace(imgOrVideo, opts).withFaceLandmarks().withFaceDescriptor();
+    if (!det) return null;
+    return det.descriptor;
+  }
+
+  function loadImageFromDataUrl(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+  }
+
+  async function extractFaceFromDataUrl(dataUrl) {
+    const img = await loadImageFromDataUrl(dataUrl);
+    const desc = await extractFaceDescriptorFromSource(img);
+    return desc ? encodeDescriptor(desc) : "";
   }
 
   window.onload = async () => {
@@ -510,6 +611,292 @@
   function copyPublicLink() {
     navigator.clipboard.writeText(APP_URL);
     showToast("Public Form Link copy ho gaya!");
+  }
+
+  // ================= PUBLIC FACE SCAN AUTO-SYNC =================
+  async function openFaceScanModal() {
+    document.getElementById("modal-face-scan").classList.remove("hidden");
+    const st = document.getElementById("face-scan-status");
+    st.textContent = "Camera aur Face AI taiyar ho raha hai...";
+
+    try {
+      await startScanCamera();
+      await ensureFaceModelsLoaded(msg => st.textContent = msg);
+
+      st.textContent = "Database se Face Records load ho rahe hain...";
+      const rawIndex = await callServer("getFaceIndex");
+      cachedFaceIndex = rawIndex.map(item => ({
+        aadhaar: item.aadhaar,
+        name: item.name,
+        descriptor: new Float32Array(JSON.parse(item.descriptor))
+      }));
+
+      if (!cachedFaceIndex.length) {
+        st.innerHTML = `<span style="color:#fbbf24;">Abhi kisi candidate ka Face AI Data save nahi hai. Admin Panel me 'Generate Missing Face Data' ya 'Change Photo' karein.</span>`;
+        return;
+      }
+
+      st.textContent = `${cachedFaceIndex.length} faces ready! Chehra seedha rakhein, auto-scan chal raha hai...`;
+      startAutoScanLoop();
+    } catch (err) {
+      st.innerHTML = `<span style="color:#f87171;">Error: ${escapeHtml(err.message)}</span>`;
+    }
+  }
+
+  async function startScanCamera() {
+    stopScanCamera();
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: scanFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+    const vid = document.getElementById("face-scan-video");
+    vid.srcObject = scanStream;
+    await vid.play();
+  }
+
+  function stopScanCamera() {
+    if (scanLoopTimer) { clearInterval(scanLoopTimer); scanLoopTimer = null; }
+    if (scanStream) {
+      scanStream.getTracks().forEach(t => t.stop());
+      scanStream = null;
+    }
+  }
+
+  async function switchFaceScanCamera() {
+    scanFacingMode = scanFacingMode === "user" ? "environment" : "user";
+    try { await startScanCamera(); } catch (e) { showToast("Camera switch nahi hua."); }
+  }
+
+  function closeFaceScanModal() {
+    stopScanCamera();
+    document.getElementById("modal-face-scan").classList.add("hidden");
+  }
+
+  function startAutoScanLoop() {
+    if (scanLoopTimer) clearInterval(scanLoopTimer);
+    scanLoopTimer = setInterval(() => {
+      if (!scanBusy) scanFaceNow(true);
+    }, 900);
+  }
+
+  async function scanFaceNow(isAuto = false) {
+    if (scanBusy || !cachedFaceIndex || !cachedFaceIndex.length) return;
+    const vid = document.getElementById("face-scan-video");
+    if (!vid || vid.readyState < 2) return;
+
+    scanBusy = true;
+    const st = document.getElementById("face-scan-status");
+    if (!isAuto) st.textContent = "Chehra match ho raha hai...";
+
+    try {
+      const liveDesc = await extractFaceDescriptorFromSource(vid);
+      if (!liveDesc) {
+        if (!isAuto) st.innerHTML = `<span style="color:#fbbf24;">Chehra saaf nahi dikha — roshni me aakar dobara try karein.</span>`;
+        scanBusy = false;
+        return;
+      }
+
+      let best = null;
+      let bestDist = 99;
+      for (const item of cachedFaceIndex) {
+        const d = faceapi.euclideanDistance(liveDesc, item.descriptor);
+        if (d < bestDist) {
+          bestDist = d;
+          best = item;
+        }
+      }
+
+      if (best && bestDist <= FACE_MATCH_THRESHOLD) {
+        const confidence = Math.max(50, Math.min(99, Math.round((1 - bestDist) * 100)));
+        closeFaceScanModal();
+        const aadhaarEl = document.getElementById("fld_aadhaar");
+        if (aadhaarEl) {
+          unlockAllFormFields();
+          lastSyncedAadhaar = "";
+          aadhaarEl.value = best.aadhaar;
+          showToast(`Face Match (${confidence}%): ${best.name || "Candidate"} — Auto-Syncing...`);
+          handleAadhaarTyping(best.aadhaar);
+        }
+      } else {
+        st.innerHTML = `<span style="color:#fbbf24;">Abhi match nahi mila (Score: ${(1 - bestDist).toFixed(2)}). Camera ke samne seedha dekhein ya Aadhaar Number dalein.</span>`;
+      }
+    } catch (err) {
+      st.innerHTML = `<span style="color:#f87171;">Scan error: ${escapeHtml(err.message)}</span>`;
+    }
+    scanBusy = false;
+  }
+
+  // ================= ADMIN CHANGE PHOTO MODAL (BACHPAN PHOTO FIX) =================
+  function openPhotoChangeModal(aadhaar) {
+    const rec = allRecordsData.rows.find(r => r.aadhaar === aadhaar);
+    if (!rec) return;
+    pcTargetRecord = rec;
+    pcNewPhotoBase64 = "";
+    pcNewFaceDesc = "";
+    document.getElementById("pc-candidate-info").textContent = `Candidate: ${rec.name || "Unknown"} | Aadhaar: ${rec.aadhaar}`;
+    document.getElementById("pc-file-input").value = "";
+    document.getElementById("pc-preview-area").classList.add("hidden");
+    document.getElementById("pc-camera-area").classList.add("hidden");
+    document.getElementById("btn-pc-save").disabled = true;
+    document.getElementById("modal-photo-change").classList.remove("hidden");
+  }
+
+  function closePhotoChangeModal() {
+    stopAdminPhotoCamera();
+    document.getElementById("modal-photo-change").classList.add("hidden");
+  }
+
+  async function startAdminPhotoCamera() {
+    stopAdminPhotoCamera();
+    document.getElementById("pc-camera-area").classList.remove("hidden");
+    try {
+      pcStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: pcFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      const vid = document.getElementById("pc-video");
+      vid.srcObject = pcStream;
+      await vid.play();
+    } catch (err) {
+      alert("Camera permission error: " + err.message);
+      stopAdminPhotoCamera();
+    }
+  }
+
+  function stopAdminPhotoCamera() {
+    if (pcStream) {
+      pcStream.getTracks().forEach(t => t.stop());
+      pcStream = null;
+    }
+    document.getElementById("pc-camera-area").classList.add("hidden");
+  }
+
+  async function switchAdminCamera() {
+    pcFacingMode = pcFacingMode === "user" ? "environment" : "user";
+    await startAdminPhotoCamera();
+  }
+
+  function resizeSourceToJpeg(imgOrVideo, maxSide = 600) {
+    const w = imgOrVideo.videoWidth || imgOrVideo.naturalWidth || imgOrVideo.width;
+    const h = imgOrVideo.videoHeight || imgOrVideo.naturalHeight || imgOrVideo.height;
+    const scale = Math.min(1, maxSide / Math.max(w, h));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(imgOrVideo, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.94);
+  }
+
+  async function captureAdminCameraPhoto() {
+    const vid = document.getElementById("pc-video");
+    if (!vid || vid.readyState < 2) return;
+    const dataUrl = resizeSourceToJpeg(vid, 600);
+    stopAdminPhotoCamera();
+    await processAdminSelectedPhoto(dataUrl);
+  }
+
+  async function handleAdminPhotoUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    stopAdminPhotoCamera();
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const img = await loadImageFromDataUrl(reader.result);
+      const resized = resizeSourceToJpeg(img, 600);
+      await processAdminSelectedPhoto(resized);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function processAdminSelectedPhoto(dataUrl) {
+    pcNewPhotoBase64 = dataUrl;
+    pcNewFaceDesc = "";
+    document.getElementById("pc-preview-img").src = dataUrl;
+    document.getElementById("pc-preview-area").classList.remove("hidden");
+    const st = document.getElementById("pc-face-check-status");
+    const saveBtn = document.getElementById("btn-pc-save");
+    saveBtn.disabled = true;
+    st.innerHTML = `<span class="badge badge-info">Face AI check ho raha hai...</span>`;
+
+    try {
+      await ensureFaceModelsLoaded(msg => st.innerHTML = `<span class="badge badge-info">${msg}</span>`);
+      pcNewFaceDesc = await extractFaceFromDataUrl(dataUrl);
+      if (pcNewFaceDesc) {
+        st.innerHTML = `<span class="badge badge-ok">Clear Face Detected — Face Scan Ready!</span>`;
+      } else {
+        st.innerHTML = `<span class="badge badge-warn">Is photo me face clearly detect nahi hua (Photo phir bhi save kar sakte hain).</span>`;
+      }
+      saveBtn.disabled = false;
+    } catch (err) {
+      st.innerHTML = `<span class="badge badge-err">AI Error: ${escapeHtml(err.message)}</span>`;
+      saveBtn.disabled = false;
+    }
+  }
+
+  async function saveAdminChangedPhoto() {
+    if (!pcTargetRecord || !pcNewPhotoBase64) return;
+    const btn = document.getElementById("btn-pc-save");
+    btn.disabled = true;
+    btn.textContent = "Uploading & Updating...";
+
+    try {
+      await callServer("updateCandidatePhoto", pcTargetRecord.aadhaar, pcNewPhotoBase64, pcNewFaceDesc);
+      cachedFaceIndex = null;
+      showToast(`${pcTargetRecord.name || "Candidate"} ki nayi photo aur Face AI update ho gayi!`);
+      closePhotoChangeModal();
+      loadAllRecords();
+    } catch (err) {
+      alert("Update Error: " + err.message);
+    }
+    btn.disabled = false;
+    btn.textContent = "Save New Photo & Update Face AI";
+  }
+
+  // ================= GENERATE MISSING FACE DATA (PURANE RECORDS KE LIYE) =================
+  async function generateMissingFaceData() {
+    const missing = allRecordsData.rows.filter(r => r.Photo_FileId && r.Has_Face !== "Yes");
+    if (!missing.length) {
+      return showToast("Sabhi records ka Face AI Data pehle se ready hai!");
+    }
+
+    const btn = document.getElementById("btn-gen-missing-face");
+    const status = document.getElementById("export-status");
+    btn.disabled = true;
+
+    try {
+      await ensureFaceModelsLoaded(msg => status.textContent = msg);
+      let done = 0, successCount = 0;
+      const batchSize = 8;
+
+      for (let i = 0; i < missing.length; i += batchSize) {
+        const slice = missing.slice(i, i + batchSize).map(r => ({
+          aadhaar: r.aadhaar, fileId: r.Photo_FileId, name: r.name, dob: r.dob
+        }));
+        status.textContent = `Photos load ho rahi hain (${i + 1} - ${Math.min(i + batchSize, missing.length)} / ${missing.length})...`;
+        const photos = await callServer("getPhotosBase64Batch", slice);
+
+        for (const p of photos) {
+          done++;
+          status.textContent = `Face AI scan ho raha hai (${done} / ${missing.length}): ${p.fileName}...`;
+          const desc = await extractFaceFromDataUrl("data:image/jpeg;base64," + p.base64);
+          if (desc && p.aadhaar) {
+            await callServer("updateFaceDescriptorOnly", p.aadhaar, desc);
+            successCount++;
+          }
+        }
+      }
+
+      cachedFaceIndex = null;
+      status.textContent = `Complete! ${successCount} / ${missing.length} records ka Face AI Data ban gaya. (Jinme nahi bana unki 'Change Photo' se nayi photo dalein.)`;
+      showToast(`${successCount} records Face Scan ke liye ready ho gaye!`);
+      loadAllRecords();
+    } catch (err) {
+      status.textContent = "Error: " + err.message;
+    }
+    btn.disabled = false;
   }
 
   // ================= FORM THEME ENGINE =================
@@ -638,13 +1025,11 @@
     };
     const p = presets[name];
     if (!p) return;
-    const merged = Object.assign(readThemeFromInputs(), p);
-    populateThemeInputs(merged);
+    populateThemeInputs(Object.assign(readThemeFromInputs(), p));
   }
 
   async function saveThemeToServer() {
-    const th = readThemeFromInputs();
-    const res = await callServer("saveThemeSettings", th);
+    const res = await callServer("saveThemeSettings", readThemeFromInputs());
     currentTheme = res.theme;
     applyThemeToPublicForm(currentTheme);
     showToast("Form Theme save ho gaya!");
@@ -713,7 +1098,6 @@
       msg.innerHTML = `<span class="badge badge-err">${escapeHtml(err.message)}</span>`;
     }
   }
-
   // ================= PUBLIC FORM + VALIDATION + AUTO SYNC & LOCK =================
   async function loadFormFields() {
     formFields = await callServer("getFormFields");
@@ -726,44 +1110,25 @@
       if (f.required) return f.errorMsg || `${f.label} bharna zaroori hai.`;
       return "";
     }
-
     const rule = f.validationType || "none";
     const param = String(f.validationParam || "").trim();
 
-    if (rule === "number" && !/^\d+$/.test(v)) {
-      return f.errorMsg || `${f.label} me sirf numbers (0-9) dalein.`;
-    }
-    if (rule === "mobile" && !/^[6-9]\d{9}$/.test(v.replace(/\D/g, ""))) {
-      return f.errorMsg || `Valid 10-digit mobile number dalein.`;
-    }
-    if (rule === "aadhaar" && !/^\d{12}$/.test(v.replace(/\D/g, ""))) {
-      return f.errorMsg || `Valid 12-digit Aadhaar number dalein.`;
-    }
-    if (rule === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
-      return f.errorMsg || `Valid Email ID dalein (e.g. name@gmail.com).`;
-    }
-    if (rule === "alpha" && !/^[A-Za-z\s\.]+$/.test(v)) {
-      return f.errorMsg || `${f.label} me sirf English letters (A-Z) likhein.`;
-    }
+    if (rule === "number" && !/^\d+$/.test(v)) return f.errorMsg || `${f.label} me sirf numbers (0-9) dalein.`;
+    if (rule === "mobile" && !/^[6-9]\d{9}$/.test(v.replace(/\D/g, ""))) return f.errorMsg || `Valid 10-digit mobile number dalein.`;
+    if (rule === "aadhaar" && !/^\d{12}$/.test(v.replace(/\D/g, ""))) return f.errorMsg || `Valid 12-digit Aadhaar number dalein.`;
+    if (rule === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return f.errorMsg || `Valid Email ID dalein (e.g. name@gmail.com).`;
+    if (rule === "alpha" && !/^[A-Za-z\s\.]+$/.test(v)) return f.errorMsg || `${f.label} me sirf English letters (A-Z) likhein.`;
     if (rule === "exact_len") {
       const n = parseInt(param, 10);
-      if (n > 0 && v.length !== n) {
-        return f.errorMsg || `${f.label} me exact ${n} characters hone chahiye.`;
-      }
+      if (n > 0 && v.length !== n) return f.errorMsg || `${f.label} me exact ${n} characters hone chahiye.`;
     }
     if (rule === "min_max") {
       const parts = param.split(/[-,]/).map(s => parseInt(s.trim(), 10));
-      const min = parts[0] || 0;
-      const max = parts[1] || 9999;
-      if (v.length < min || v.length > max) {
-        return f.errorMsg || `${f.label} ${min} se ${max} characters ke beech hona chahiye.`;
-      }
+      const min = parts[0] || 0, max = parts[1] || 9999;
+      if (v.length < min || v.length > max) return f.errorMsg || `${f.label} ${min} se ${max} characters ke beech hona chahiye.`;
     }
     if (rule === "regex" && param) {
-      try {
-        const rx = new RegExp(param);
-        if (!rx.test(v)) return f.errorMsg || `${f.label} ka format sahi nahi hai.`;
-      } catch (e) {}
+      try { if (!new RegExp(param).test(v)) return f.errorMsg || `${f.label} ka format sahi nahi hai.`; } catch (e) {}
     }
     return "";
   }
@@ -788,7 +1153,12 @@
       const reqStar = f.required ? `<span class="req">*</span>` : `<span class="small"> (Optional)</span>`;
       let inputHtml = "";
 
-      if (f.type === "textarea") {
+      if (f.key === "aadhaar") {
+        inputHtml = `<div class="aadhaar-row">
+          <input type="text" id="fld_aadhaar" name="aadhaar" maxlength="14" placeholder="12-digit Aadhaar Number" oninput="handleAadhaarTyping(this.value)" onblur="checkSingleFieldUI('aadhaar')" />
+          <button type="button" class="btn" onclick="openFaceScanModal()" title="Camera se Face Scan karke Auto-Fill karein">Face Scan</button>
+        </div>`;
+      } else if (f.type === "textarea") {
         inputHtml = `<textarea id="fld_${f.key}" name="${f.key}" rows="3" onblur="checkSingleFieldUI('${f.key}')"></textarea>`;
       } else if (f.type === "select") {
         const opts = f.options.split(",").map(o => o.trim()).filter(Boolean);
@@ -797,10 +1167,7 @@
           ${opts.map(o => `<option value="${o}">${o}</option>`).join("")}
         </select>`;
       } else {
-        const extra = f.key === "aadhaar"
-          ? `maxlength="14" placeholder="12-digit Aadhaar Number" oninput="handleAadhaarTyping(this.value)" onblur="checkSingleFieldUI('${f.key}')"`
-          : `onblur="checkSingleFieldUI('${f.key}')"`;
-        inputHtml = `<input type="${f.type}" id="fld_${f.key}" name="${f.key}" ${extra} />`;
+        inputHtml = `<input type="${f.type}" id="fld_${f.key}" name="${f.key}" onblur="checkSingleFieldUI('${f.key}')" />`;
       }
 
       div.innerHTML = `
@@ -917,7 +1284,7 @@
     }
   }
 
-  // ================= PURE ENGLISH ADDRESS & E-AADHAAR PARSER =================
+  // ================= PURE ENGLISH ADDRESS & 6x HD E-AADHAAR EXTRACTOR =================
   function getPasswordForFile(fileName) {
     const raw = document.getElementById("bulk-passwords").value.trim();
     const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
@@ -940,19 +1307,13 @@
       const x = it.transform ? it.transform[4] : 0;
       return x >= minX && x <= maxX;
     });
-
     const rows = [];
     filtered.forEach(it => {
-      const x = it.transform[4];
-      const y = it.transform[5];
+      const x = it.transform[4], y = it.transform[5];
       let row = rows.find(r => Math.abs(r.y - y) < 4.5);
-      if (!row) {
-        row = { y, items: [] };
-        rows.push(row);
-      }
+      if (!row) { row = { y, items: [] }; rows.push(row); }
       row.items.push({ x, str: it.str });
     });
-
     rows.sort((a, b) => b.y - a.y);
     return rows.map(r => {
       r.items.sort((a, b) => a.x - b.x);
@@ -961,38 +1322,32 @@
   }
 
   function extractValidEnglishName(rawLine) {
-    if (!rawLine) return "";
-    if (/\d/.test(rawLine)) return "";
+    if (!rawLine || /\d/.test(rawLine)) return "";
     if (/^\s*(To\b|Address|S\s*\/\s*O|D\s*\/\s*O|W\s*\/\s*O|C\s*\/\s*O|DOB|Date|Year|Enrolment|Enrollment|VID|Mobile|Mob)/i.test(rawLine)) return "";
     if (rawLine.includes(":") || rawLine.includes("/")) return "";
-
     const engOnly = rawLine.replace(/[^A-Za-z\s\.]/g, " ").replace(/\s+/g, " ").trim();
     if (engOnly.length < 3 || engOnly.length > 50) return "";
-
     const nonSpaceTotal = rawLine.replace(/\s/g, "").length;
     const engCount = (rawLine.match(/[A-Za-z\.]/g) || []).length;
     if (nonSpaceTotal === 0 || (engCount / nonSpaceTotal) < 0.75) return "";
-
     const blocked = /\b(government|india|unique|identification|authority|aadhaar|aadhar|enrolment|enrollment|download|issue|issued|birth|male|female|transgender|address|mobile|signature|valid|verified|help|uidai|virtual|proof|identity|citizenship|information|print|cut|here|update|biometric|mandatory|scan|code|your|number|mera|meri|pehchan|district|state|village|post|office|block|ward|pin)\b/i;
-    if (blocked.test(engOnly)) return "";
-
-    return engOnly;
+    return blocked.test(engOnly) ? "" : engOnly;
   }
 
   function findNameFromLines(lines) {
     for (let i = 0; i < lines.length; i++) {
       if (/\b(DOB|Date of Birth|Year of Birth)\b/i.test(lines[i])) {
         for (let k = i - 1; k >= Math.max(0, i - 4); k--) {
-          const candidate = extractValidEnglishName(lines[k]);
-          if (candidate) return candidate;
+          const c = extractValidEnglishName(lines[k]);
+          if (c) return c;
         }
       }
     }
     for (let i = 0; i < lines.length; i++) {
       if (/\b(S\s*\/\s*O|D\s*\/\s*O|W\s*\/\s*O|C\s*\/\s*O)\b/i.test(lines[i])) {
         for (let k = i - 1; k >= Math.max(0, i - 4); k--) {
-          const candidate = extractValidEnglishName(lines[k]);
-          if (candidate) return candidate;
+          const c = extractValidEnglishName(lines[k]);
+          if (c) return c;
         }
       }
     }
@@ -1000,8 +1355,8 @@
       if (/^To\b/i.test(lines[i])) {
         for (let k = i + 1; k <= Math.min(lines.length - 1, i + 4); k++) {
           if (/\b(S\s*\/\s*O|D\s*\/\s*O|W\s*\/\s*O|C\s*\/\s*O)\b/i.test(lines[k])) break;
-          const candidate = extractValidEnglishName(lines[k]);
-          if (candidate) return candidate;
+          const c = extractValidEnglishName(lines[k]);
+          if (c) return c;
         }
       }
     }
@@ -1015,35 +1370,23 @@
     return "";
   }
 
-  function countEnglishLetters(str) {
-    return ((str || "").match(/[A-Za-z]/g) || []).length;
-  }
-
-  function countIndicLetters(str) {
-    return ((str || "").match(/[\u0900-\u0DFF]/g) || []).length;
-  }
+  function countEnglishLetters(str) { return ((str || "").match(/[A-Za-z]/g) || []).length; }
+  function countIndicLetters(str) { return ((str || "").match(/[\u0900-\u0DFF]/g) || []).length; }
 
   function filterEnglishLines(lines) {
     return lines.filter(line => {
       const indic = countIndicLetters(line);
       if (indic === 0) return true;
-      const eng = countEnglishLetters(line);
-      return eng >= 8 && indic <= 4;
-    }).map(line => line.replace(/[\u0900-\u0DFF]+/g, " ").replace(/\s+/g, " ").trim())
-      .filter(Boolean);
+      return countEnglishLetters(line) >= 8 && indic <= 4;
+    }).map(line => line.replace(/[\u0900-\u0DFF]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
   }
 
   function cleanAddressText(str) {
     let s = String(str || "");
     if (/\bAddress\s*:/i.test(s)) s = s.split(/\bAddress\s*:/i).pop();
-    return s
-      .replace(/[\u0900-\u0DFF]+/g, " ")
-      .replace(/^\s*Address\s*:\s*/i, "")
-      .replace(/\b([SDWC])\s*\/\s*O\b/gi, "$1/O")
-      .replace(/\s*,\s*/g, ", ")
-      .replace(/\s*:\s*/g, ": ")
-      .replace(/\s+/g, " ")
-      .trim();
+    return s.replace(/[\u0900-\u0DFF]+/g, " ").replace(/^\s*Address\s*:\s*/i, "")
+      .replace(/\b([SDWC])\s*\/\s*O\b/gi, "$1/O").replace(/\s*,\s*/g, ", ")
+      .replace(/\s*:\s*/g, ": ").replace(/\s+/g, " ").trim();
   }
 
   function findBestEnglishAddress(text) {
@@ -1052,20 +1395,13 @@
       /(?:Address\s*:\s*)?((?:[SDWC]\s*\/\s*O)\s*:?[\s\S]{8,280}?\b\d{6}\b)/gi,
       /Address\s*:\s*([\s\S]{10,280}?\b\d{6}\b)/gi
     ];
-
     for (const regex of patterns) {
-      let best = "";
-      let m;
+      let best = "", m;
       while ((m = regex.exec(text)) !== null) {
-        let candidate = (m[1] || "").trim();
-        if (/\bAddress\s*:/i.test(candidate)) {
-          candidate = candidate.split(/\bAddress\s*:/i).pop().trim();
-        }
-        const indic = countIndicLetters(candidate);
-        const eng = countEnglishLetters(candidate);
-        if (indic > 2) continue;
-        if (eng < 10) continue;
-        if (!best || eng > countEnglishLetters(best)) best = candidate;
+        let cand = (m[1] || "").trim();
+        if (/\bAddress\s*:/i.test(cand)) cand = cand.split(/\bAddress\s*:/i).pop().trim();
+        if (countIndicLetters(cand) > 2 || countEnglishLetters(cand) < 10) continue;
+        if (!best || countEnglishLetters(cand) > countEnglishLetters(best)) best = cand;
       }
       if (best) return cleanAddressText(best);
     }
@@ -1075,20 +1411,12 @@
   function extractAddress(leftLines, rightLines, rawCleanText) {
     const addrIdx = rightLines.findIndex(l => /\bAddress\s*:/i.test(l));
     if (addrIdx !== -1) {
-      const afterLabel = filterEnglishLines(rightLines.slice(addrIdx)).join(" ");
-      const found = findBestEnglishAddress(afterLabel);
+      const found = findBestEnglishAddress(filterEnglishLines(rightLines.slice(addrIdx)).join(" "));
       if (found) return found;
     }
-
-    const engRight = filterEnglishLines(rightLines).join(" ");
-    let addr = findBestEnglishAddress(engRight);
-    if (addr) return addr;
-
-    const engLeft = filterEnglishLines(leftLines).join(" ");
-    addr = findBestEnglishAddress(engLeft);
-    if (addr) return addr;
-
-    return findBestEnglishAddress(rawCleanText) || "";
+    return findBestEnglishAddress(filterEnglishLines(rightLines).join(" "))
+        || findBestEnglishAddress(filterEnglishLines(leftLines).join(" "))
+        || findBestEnglishAddress(rawCleanText) || "";
   }
 
   function parseAadhaarPage(textContent, pageWidth) {
@@ -1096,7 +1424,6 @@
     const leftLines = buildVisualLines(items, -100, pageWidth * 0.53);
     const rightLines = buildVisualLines(items, pageWidth * 0.46, pageWidth + 100);
     const allLines = buildVisualLines(items, -100, pageWidth + 100);
-
     const rawClean = items.map(it => it.str).join(" ").replace(/\s+/g, " ").trim();
     const cleanText = allLines.join(" ").replace(/\s+/g, " ").trim();
 
@@ -1126,6 +1453,12 @@
     tbody.innerHTML = "";
     document.getElementById("bulk-preview-table").classList.remove("hidden");
     const prog = document.getElementById("bulk-progress");
+    const autoFace = document.getElementById("bulk-auto-face").checked;
+
+    if (autoFace) {
+      try { await ensureFaceModelsLoaded(msg => prog.textContent = msg); }
+      catch (e) { prog.textContent = "Face AI skip ho raha hai: " + e.message; }
+    }
 
     const cx = parseFloat(document.getElementById("crop-x").value) / 100;
     const cy = parseFloat(document.getElementById("crop-y").value) / 100;
@@ -1147,9 +1480,7 @@
         if (e.name === "PasswordException") {
           pwd = prompt(`"${file.name}" ke liye e-Aadhaar Password dalein (e.g. RAVI1998):`);
           if (pwd) {
-            try {
-              pdfDoc = await pdfjsLib.getDocument({ data: arrayBuf.slice(0), password: pwd }).promise;
-            } catch (e2) {}
+            try { pdfDoc = await pdfjsLib.getDocument({ data: arrayBuf.slice(0), password: pwd }).promise; } catch (e2) {}
           }
         }
       }
@@ -1164,30 +1495,49 @@
       const textContent = await page.getTextContent();
       const parsed = parseAadhaarPage(textContent, baseViewport.width);
 
-      const viewport = page.getViewport({ scale: 2.0 });
-      const fullCanvas = document.createElement("canvas");
-      fullCanvas.width = viewport.width;
-      fullCanvas.height = viewport.height;
-      await page.render({ canvasContext: fullCanvas.getContext("2d"), viewport }).promise;
+      // 6x HD Direct Photo Crop
+      const hdScale = 6.0;
+      const hdViewport = page.getViewport({ scale: hdScale });
+      const sx = Math.round(hdViewport.width * cx);
+      const sy = Math.round(hdViewport.height * cy);
+      const sw = Math.round(hdViewport.width * cw);
+      const sh = Math.round(hdViewport.height * ch);
 
+      const cropViewport = page.getViewport({ scale: hdScale, offsetX: -sx, offsetY: -sy });
       const cropCanvas = document.createElement("canvas");
-      const sx = viewport.width * cx, sy = viewport.height * cy;
-      const sw = viewport.width * cw, sh = viewport.height * ch;
       cropCanvas.width = sw; cropCanvas.height = sh;
-      cropCanvas.getContext("2d").drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-      const photoBase64 = cropCanvas.toDataURL("image/jpeg", 0.92);
+      const cropCtx = cropCanvas.getContext("2d");
+      cropCtx.fillStyle = "#ffffff";
+      cropCtx.fillRect(0, 0, sw, sh);
+      cropCtx.imageSmoothingEnabled = true;
+      cropCtx.imageSmoothingQuality = "high";
+      await page.render({ canvasContext: cropCtx, viewport: cropViewport }).promise;
+      const photoBase64 = cropCanvas.toDataURL("image/jpeg", 1.0);
+
+      let faceDesc = "";
+      if (autoFace && faceModelsLoaded) {
+        try {
+          const det = await extractFaceDescriptorFromSource(cropCanvas);
+          if (det) faceDesc = encodeDescriptor(det);
+        } catch (e) {}
+      }
 
       const idx = extractedQueue.length;
       extractedQueue.push({
         ...parsed,
         pdfBase64: base64Pdf,
         photoBase64: photoBase64,
+        Face_Descriptor: faceDesc,
         fileName: file.name
       });
 
+      const faceTag = faceDesc
+        ? `<div class="badge badge-ok">Face AI OK</div>`
+        : `<div class="badge badge-warn">No Face AI</div>`;
+
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td><img src="${photoBase64}" class="thumb" /></td>
+        <td style="text-align:center;"><img src="${photoBase64}" class="thumb" />${faceTag}</td>
         <td><input value="${escapeHtml(parsed.name)}" onchange="extractedQueue[${idx}].name=this.value" /></td>
         <td><input value="${escapeHtml(parsed.aadhaar)}" onchange="extractedQueue[${idx}].aadhaar=this.value" /></td>
         <td><input value="${escapeHtml(parsed.dob)}" onchange="extractedQueue[${idx}].dob=this.value" /></td>
@@ -1207,9 +1557,7 @@
     }
 
     prog.textContent = `Extraction complete! ${extractedQueue.length} files ready to save.`;
-    if (extractedQueue.length > 0) {
-      document.getElementById("btn-save-bulk").classList.remove("hidden");
-    }
+    if (extractedQueue.length > 0) document.getElementById("btn-save-bulk").classList.remove("hidden");
   }
 
   async function saveAllExtracted() {
@@ -1226,8 +1574,9 @@
         st.innerHTML = `<span class="badge badge-err">${escapeHtml(err.message)}</span>`;
       }
     }
+    cachedFaceIndex = null;
     btn.disabled = false;
-    showToast("Bulk save complete! Records Drive aur Sheet me save ho gaye.");
+    showToast("Bulk save complete! HD Photos, Face AI aur Data save ho gaye.");
   }
 
   // ================= RECORDS, CHECKBOX SELECTION & EXPORTS =================
@@ -1275,9 +1624,7 @@
   }
 
   function getRowsForExport() {
-    if (selectedAadhaars.size > 0) {
-      return allRecordsData.rows.filter(r => selectedAadhaars.has(r.aadhaar));
-    }
+    if (selectedAadhaars.size > 0) return allRecordsData.rows.filter(r => selectedAadhaars.has(r.aadhaar));
     const filtered = getFilteredRecords();
     if (!filtered.length) return [];
     const ok = confirm(`Aapne koi record check nahi kiya hai.\nKya aap sabhi ${filtered.length} records export karna chahte hain?`);
@@ -1294,17 +1641,21 @@
       <th style="width:38px; text-align:center;">
         <input type="checkbox" id="records-select-all" class="chk" ${allChecked ? "checked" : ""} onchange="toggleSelectAll(this)" title="Select All" />
       </th>
-      <th>Aadhaar</th><th>Name</th><th>DOB</th><th>Gender</th><th>Mobile</th><th>Address</th><th>e-Aadhaar PDF</th><th>Photo</th>
+      <th>Aadhaar</th><th>Name</th><th>DOB</th><th>Gender</th><th>Mobile</th><th>Address</th><th>Face AI</th><th>e-Aadhaar PDF</th><th>Photo Actions</th>
     </tr>`;
 
     if (!filtered.length) {
-      body.innerHTML = `<tr><td colspan="9" class="small">Koi record nahi mila.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="10" class="small">Koi record nahi mila.</td></tr>`;
       updateSelectedBadge();
       return;
     }
 
     body.innerHTML = filtered.map(r => {
       const checked = selectedAadhaars.has(r.aadhaar) ? "checked" : "";
+      const faceBadge = r.Has_Face === "Yes"
+        ? `<span class="badge badge-ok" style="margin:0;">Ready</span>`
+        : `<span class="badge badge-warn" style="margin:0;">Missing</span>`;
+
       return `<tr>
         <td style="text-align:center;">
           <input type="checkbox" class="chk rec-chk" ${checked} onchange="toggleRowSelect('${escapeHtml(r.aadhaar)}', this)" />
@@ -1315,8 +1666,14 @@
         <td>${escapeHtml(r.gender || "-")}</td>
         <td>${escapeHtml(r.mobile)}</td>
         <td class="small">${escapeHtml(r.address)}</td>
-        <td>${r.PDF_Link ? `<a href="${r.PDF_Link}" target="_blank" class="btn btn-outline" style="padding:4px 8px; text-decoration:none;">Download PDF</a>` : "-"}</td>
-        <td>${r.Photo_Link ? `<a href="${r.Photo_Link}" target="_blank" class="btn btn-outline" style="padding:4px 8px; text-decoration:none;">Photo</a>` : "-"}</td>
+        <td>${faceBadge}</td>
+        <td>${r.PDF_Link ? `<a href="${r.PDF_Link}" target="_blank" class="btn btn-outline" style="padding:4px 8px; text-decoration:none;">PDF</a>` : "-"}</td>
+        <td>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${r.Photo_Link ? `<a href="${r.Photo_Link}" target="_blank" class="btn btn-outline" style="padding:4px 8px; text-decoration:none;">View</a>` : ""}
+            <button type="button" class="btn" style="padding:4px 8px; font-size:12px;" onclick="openPhotoChangeModal('${escapeHtml(r.aadhaar)}')">Change Photo</button>
+          </div>
+        </td>
       </tr>`;
     }).join("");
     updateSelectedBadge();
@@ -1329,6 +1686,8 @@
       const copy = { ...r };
       delete copy.PDF_FileId;
       delete copy.Photo_FileId;
+      delete copy.Face_Descriptor;
+      delete copy.Has_Face;
       return copy;
     });
     const ws = XLSX.utils.json_to_sheet(cleanRows);
@@ -1341,11 +1700,7 @@
   async function exportPhotosZip() {
     const rows = getRowsForExport();
     if (!rows.length) return;
-
-    const items = rows
-      .filter(r => r.Photo_FileId)
-      .map(r => ({ fileId: r.Photo_FileId, name: r.name, dob: r.dob }));
-
+    const items = rows.filter(r => r.Photo_FileId).map(r => ({ fileId: r.Photo_FileId, name: r.name, dob: r.dob }));
     if (!items.length) return alert("Selected records me koi saved photo nahi mili.");
     const status = document.getElementById("export-status");
     const zip = new JSZip();
@@ -1396,16 +1751,9 @@
 
   function addNewFieldRow() {
     formFields.push({
-      key: "field_" + (formFields.length + 1),
-      label: "New Field",
-      type: "text",
-      required: false,
-      options: "",
-      active: true,
-      system: false,
-      validationType: "none",
-      validationParam: "",
-      errorMsg: ""
+      key: "field_" + (formFields.length + 1), label: "New Field", type: "text",
+      required: false, options: "", active: true, system: false,
+      validationType: "none", validationParam: "", errorMsg: ""
     });
     renderFieldsEditor();
   }
