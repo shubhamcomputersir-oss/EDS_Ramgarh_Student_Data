@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>e-Aadhaar Form & Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Merriweather:wght@400;700&family=Poppins:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #3b82f6;
+      --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+      /* Public Form Theme Variables */
+      --f-page-bg: #0f172a; --f-card-bg: #1e293b; --f-heading: #f8fafc;
+      --f-text: #f1f5f9; --f-accent: #22c55e; --f-font: 'Segoe UI', system-ui, sans-serif;
+      --f-input-bg: #0f172a; --f-input-border: #334155;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; transition: background 0.2s; }
+    body.mode-form { background: var(--f-page-bg); }
+    .container { max-width: 1220px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .topbar h1 { margin: 0; font-size: 19px; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-red { background: var(--red); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn { background: #0f172a; color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #cbd5e1; }
+    .req { color: var(--red); margin-left: 3px; }
+    .lock-tag { color: #f59e0b; font-size: 11px; margin-left: 6px; font-weight: 600; }
+    input, textarea, select { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 14px; }
+    input[type="color"] { height: 40px; padding: 3px; cursor: pointer; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+    .input-invalid { border-color: var(--red) !important; box-shadow: 0 0 0 1px var(--red); }
+    .field-err { color: #f87171; font-size: 12px; margin-top: 4px; font-weight: 600; }
+    .locked-field { opacity: 0.72; cursor: not-allowed !important; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .badge { display: inline-block; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+    .badge-ok { background: rgba(34,197,94,0.16); color: #22c55e; border: 1px solid #16a34a; }
+    .badge-info { background: rgba(59,130,246,0.16); color: #60a5fa; border: 1px solid #2563eb; }
+    .badge-err { background: rgba(239,68,68,0.16); color: #ef4444; border: 1px solid #dc2626; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 7px; text-align: left; vertical-align: middle; }
+    th { background: #0f172a; color: #cbd5e1; white-space: nowrap; }
+    .table-wrap { overflow-x: auto; }
+    .thumb { width: 48px; height: 58px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); background: #000; }
+    .hidden { display: none !important; }
+    .small { font-size: 12px; color: var(--muted); }
+    .chk { width: 17px; height: 17px; cursor: pointer; accent-color: var(--green); }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #f1f5f9; border: 1px solid var(--accent); padding: 12px 18px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); z-index: 999; display: none; }
+
+    /* Public Form Custom Theme Scope */
+    #view-form {
+      background: var(--f-card-bg);
+      color: var(--f-text);
+      font-family: var(--f-font);
+      border-top: 6px solid var(--f-accent);
+      border-color: var(--f-input-border);
+      border-top-color: var(--f-accent);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+    }
+    #view-form * { font-family: var(--f-font); }
+    #view-form label { color: var(--f-text); }
+    #view-form input, #view-form textarea, #view-form select {
+      background: var(--f-input-bg);
+      color: var(--f-text);
+      border-color: var(--f-input-border);
+    }
+    #view-form input:focus, #view-form textarea:focus, #view-form select:focus {
+      border-color: var(--f-accent);
+    }
+    #view-form .small { color: var(--f-text); opacity: 0.72; }
+    #btn-submit-form {
+      background: var(--f-accent);
+      color: #ffffff;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <h1 id="topbar-title">e-Aadhaar Form & Admin Portal</h1>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-outline" onclick="switchMode('form')">Public Form</button>
+      <button class="btn" onclick="openAdmin()">Admin Panel</button>
+      <button id="btn-logout" class="btn btn-red hidden" onclick="logoutAdmin()">Logout</button>
+    </div>
+  </div>
+
+  <!-- ================= PUBLIC FORM VIEW ================= -->
+  <div id="view-form" class="card" style="max-width: 700px; margin: 0 auto;">
+    <div id="form-header-area" style="margin-bottom:16px;">
+      <img id="form-logo-img" class="hidden" style="max-height:64px; margin-bottom:10px; border-radius:6px;" />
+      <h2 id="form-main-heading" style="margin:0 0 6px 0;">Candidate Information Form</h2>
+      <p id="form-main-subtitle" class="small" style="margin:0;">Apna 12-digit Aadhaar Number dalein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.</p>
+    </div>
+
+    <div id="form-photo-box" class="hidden" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img id="form-photo-preview" class="thumb" style="width:72px; height:88px;" />
+        <div class="small">e-Aadhaar Photo Synced</div>
+      </div>
+      <button type="button" class="btn btn-outline" style="color:inherit; border-color:currentColor;" onclick="resetPublicForm()">Change Aadhaar / Reset</button>
+    </div>
+
+    <div id="sync-status"></div>
+
+    <form id="dynamic-form" novalidate onsubmit="submitPublicForm(event)" style="margin-top:14px;">
+      <div id="dynamic-fields-container">Loading form...</div>
+      <button type="submit" id="btn-submit-form" class="btn" style="width:100%; padding:12px; font-size:15px;">Submit / Update Form</button>
+    </form>
+  </div>
+
+  <!-- ================= ADMIN PANEL VIEW ================= -->
+  <div id="view-admin" class="hidden">
+    <div class="card" style="padding:12px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <strong>Shareable Public Form Link:</strong>
+        <span id="public-link-text" class="small" style="margin-left:8px; color:#93c5fd;"></span>
+      </div>
+      <button class="btn btn-outline" onclick="copyPublicLink()">Copy Form Link</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('tab-bulk', this)">1. Bulk e-Aadhaar Upload</button>
+      <button class="tab-btn" onclick="openTab('tab-records', this)">2. Records & Exports</button>
+      <button class="tab-btn" onclick="openTab('tab-fields', this)">3. Form / Label Manager</button>
+      <button class="tab-btn" onclick="openTab('tab-theme', this)">4. Form Theme & Design</button>
+      <button class="tab-btn" onclick="openTab('tab-settings', this)">5. Settings & Password</button>
+    </div>
+
+    <!-- TAB 1: BULK UPLOAD -->
+    <div id="tab-bulk" class="card">
+      <h3 style="margin-top:0;">Bulk e-Aadhaar PDF Upload & Auto Extract</h3>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Select Multiple e-Aadhaar PDFs</label>
+          <input type="file" id="bulk-files" accept="application/pdf" multiple />
+          <div class="small" style="margin-top:4px;">Tip: Agar PDF locked hai aur filename password jaisa hai (jaise <code>RAVI1998.pdf</code>), to system auto-unlock kar lega.</div>
+        </div>
+        <div class="form-group">
+          <label>Optional Password List (agar filename password nahi hai)</label>
+          <textarea id="bulk-passwords" rows="2" placeholder="Format: filename.pdf=RAVI1998 (har line me ek) ya common password likhein"></textarea>
+        </div>
+      </div>
+
+      <details style="margin-bottom:14px;">
+        <summary class="small" style="cursor:pointer; color:#93c5fd;">Photo Crop Coordinates Adjust Karein (Saved Default: X=10, Y=76, W=11.5, H=10.5)</summary>
+        <div class="grid-4" style="margin-top:10px;">
+          <div><label>X % (Left)</label><input type="number" id="crop-x" value="10" step="0.1" /></div>
+          <div><label>Y % (Top)</label><input type="number" id="crop-y" value="76" step="0.1" /></div>
+          <div><label>Width %</label><input type="number" id="crop-w" value="11.5" step="0.1" /></div>
+          <div><label>Height %</label><input type="number" id="crop-h" value="10.5" step="0.1" /></div>
+        </div>
+        <div style="margin-top:10px;">
+          <button type="button" class="btn btn-outline" onclick="saveCurrentCropSettings()">Save These Crop Values as Default</button>
+        </div>
+      </details>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+        <button class="btn" onclick="processBulkPDFs()">Extract Selected PDFs</button>
+        <button class="btn btn-green hidden" id="btn-save-bulk" onclick="saveAllExtracted()">Save All to Google Sheet & Drive</button>
+      </div>
+
+      <div id="bulk-progress" class="small" style="margin-bottom:10px;"></div>
+      <div class="table-wrap">
+        <table id="bulk-preview-table" class="hidden">
+          <thead>
+            <tr>
+              <th>Photo</th><th>Name</th><th>Aadhaar No</th><th>DOB</th><th>Gender</th><th>Mobile</th><th>Address</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="bulk-preview-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: RECORDS & EXPORTS -->
+    <div id="tab-records" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <input type="text" id="record-search" placeholder="Search Name / Aadhaar / Mobile..." oninput="renderRecordsTable()" style="width:260px;" />
+          <span id="selected-count-badge" class="badge badge-info" style="margin-top:0;">Selected: 0</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="loadAllRecords()">Refresh</button>
+          <button class="btn btn-green" onclick="exportToExcel()">Export Excel (.xlsx)</button>
+          <button class="btn" onclick="exportPhotosZip()">Export Photos ZIP (Name_DOB)</button>
+        </div>
+      </div>
+      <div id="export-status" class="small" style="margin-bottom:8px;"></div>
+      <div class="table-wrap">
+        <table>
+          <thead id="records-head"></thead>
+          <tbody id="records-body"><tr><td>Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: DYNAMIC LABEL MANAGER + VALIDATION -->
+    <div id="tab-fields" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h3 style="margin:0;">Manage Form Labels & Validation Rules</h3>
+          <div class="small" style="margin-top:4px;">Rule Value guide: <code>Exact Length</code> me number dalein (e.g. <code>6</code>), <code>Min-Max Length</code> me range dalein (e.g. <code>3-20</code>), <code>Custom Regex</code> me pattern dalein.</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline" onclick="addNewFieldRow()">+ Add New Field</button>
+          <button class="btn btn-green" onclick="saveFieldSettings()">Save Form Settings</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Field Key</th>
+              <th>Label Name</th>
+              <th>Type</th>
+              <th>Dropdown Options</th>
+              <th>Validation Rule</th>
+              <th>Rule Value</th>
+              <th>Custom Error Msg</th>
+              <th>Req?</th>
+              <th>Show?</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="fields-editor-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: FORM THEME & DESIGN -->
+    <div id="tab-theme" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h3 style="margin:0;">Form Theme Settings (Heading, Font, Colours)</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" onclick="applyThemePreset('dark')">Preset: Dark Modern</button>
+          <button type="button" class="btn btn-outline" onclick="applyThemePreset('light')">Preset: Google Light</button>
+          <button type="button" class="btn btn-outline" onclick="applyThemePreset('blue')">Preset: Royal Blue</button>
+          <button type="button" class="btn btn-outline" onclick="applyThemePreset('emerald')">Preset: Emerald</button>
+          <button type="button" class="btn btn-green" onclick="saveThemeToServer()">Save Theme</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="form-group">
+            <label>Form Main Heading</label>
+            <input type="text" id="th-heading" oninput="updateThemePreview()" />
+          </div>
+          <div class="form-group">
+            <label>Form Subtitle / Instructions</label>
+            <textarea id="th-subtitle" rows="2" oninput="updateThemePreview()"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Logo Image URL (Optional — direct image link)</label>
+            <input type="text" id="th-logo" placeholder="https://example.com/logo.png" oninput="updateThemePreview()" />
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Font Family</label>
+              <select id="th-font" onchange="updateThemePreview()">
+                <option value="'Segoe UI', system-ui, sans-serif">Segoe UI (Default)</option>
+                <option value="'Poppins', sans-serif">Poppins (Modern)</option>
+                <option value="'Roboto', sans-serif">Roboto (Google Form)</option>
+                <option value="'Inter', sans-serif">Inter (Clean)</option>
+                <option value="'Merriweather', serif">Merriweather (Classic)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Heading Size (px)</label>
+              <input type="number" id="th-hsize" min="16" max="38" value="24" oninput="updateThemePreview()" />
+            </div>
+            <div class="form-group">
+              <label>Heading Alignment</label>
+              <select id="th-halign" onchange="updateThemePreview()">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="form-group"><label>Page Background</label><input type="color" id="th-pagebg" oninput="updateThemePreview()" /></div>
+            <div class="form-group"><label>Form Card Color</label><input type="color" id="th-cardbg" oninput="updateThemePreview()" /></div>
+            <div class="form-group"><label>Heading Color</label><input type="color" id="th-hcolor" oninput="updateThemePreview()" /></div>
+            <div class="form-group"><label>Text / Label Color</label><input type="color" id="th-tcolor" oninput="updateThemePreview()" /></div>
+            <div class="form-group"><label>Accent / Button Color</label><input type="color" id="th-accent" oninput="updateThemePreview()" /></div>
+          </div>
+        </div>
+
+        <!-- LIVE THEME PREVIEW -->
+        <div>
+          <label>Live Form Preview</label>
+          <div id="theme-preview-outer" style="padding:20px; border-radius:10px; border:1px solid var(--border); min-height:330px;">
+            <div id="theme-preview-card" style="padding:20px; border-radius:10px; border-top:6px solid #22c55e;">
+              <img id="pv-logo" class="hidden" style="max-height:44px; margin-bottom:8px; border-radius:4px;" />
+              <div id="pv-heading" style="font-weight:700; margin-bottom:6px;">Candidate Information Form</div>
+              <div id="pv-subtitle" style="font-size:12px; opacity:0.8; margin-bottom:14px;">Subtitle preview...</div>
+              <div style="margin-bottom:10px;">
+                <div style="font-size:12px; font-weight:600; margin-bottom:4px;">Full Name <span style="color:#ef4444;">*</span></div>
+                <div id="pv-input" style="padding:8px 10px; border-radius:6px; border:1px solid #334155; font-size:13px; opacity:0.8;">Sample Input Box</div>
+              </div>
+              <div id="pv-btn" style="padding:10px; text-align:center; border-radius:6px; font-weight:600; color:#fff; font-size:13px; margin-top:12px;">Submit / Update Form</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: SETTINGS & PASSWORD MANAGER -->
+    <div id="tab-settings" class="card hidden">
+      <div class="grid-2">
+        <div style="border:1px solid var(--border); padding:16px; border-radius:8px;">
+          <h3 style="margin-top:0;">Change Admin Password / PIN</h3>
+          <div class="form-group">
+            <label>Current Password / PIN</label>
+            <input type="password" id="pwd-current" placeholder="Purana password dalein" />
+          </div>
+          <div class="form-group">
+            <label>New Password / PIN (min 4 chars)</label>
+            <input type="password" id="pwd-new" placeholder="Naya password dalein" />
+          </div>
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" id="pwd-confirm" placeholder="Naya password dobara dalein" />
+          </div>
+          <button class="btn btn-green" onclick="updateAdminPassword()">Update Password</button>
+          <div id="pwd-msg" class="small" style="margin-top:10px;"></div>
+        </div>
+
+        <div style="border:1px solid var(--border); padding:16px; border-radius:8px;">
+          <h3 style="margin-top:0;">Saved Default Photo Crop Settings</h3>
+          <p class="small">Yeh coordinates har baar Admin Panel kholne par auto-load honge.</p>
+          <div class="grid-2">
+            <div class="form-group"><label>X % (Left)</label><input type="number" id="set-crop-x" value="10" step="0.1" /></div>
+            <div class="form-group"><label>Y % (Top)</label><input type="number" id="set-crop-y" value="76" step="0.1" /></div>
+            <div class="form-group"><label>Width %</label><input type="number" id="set-crop-w" value="11.5" step="0.1" /></div>
+            <div class="form-group"><label>Height %</label><input type="number" id="set-crop-h" value="10.5" step="0.1" /></div>
+          </div>
+          <button class="btn" onclick="saveSettingsTabCrop()">Save Crop Defaults</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+  // Bina Incognito ke har mobile par chalane ke liye:
+  // Jab is file ko Netlify Drop / GitHub Pages par rakhein, to niche apna Apps Script /exec URL paste karein:
+  const EXTERNAL_API_URL = "https://script.google.com/macros/s/AKfycbyvSdEY56yEzRIOEtc5-CdPRX8LUOChUTMr0r8A6PyMWGsnFUzU8sBYAe9m-HfCs9Xkug/exec";
+
+  const IS_GAS = (typeof google !== "undefined" && google.script && google.script.run);
+  const RAW_APP_URL = "<?= appUrl ?>";
+  const RAW_INITIAL_PAGE = "<?= initialPage ?>";
+  const APP_URL = IS_GAS ? RAW_APP_URL : window.location.href.split("?")[0];
+  const INITIAL_PAGE = IS_GAS ? RAW_INITIAL_PAGE : (new URLSearchParams(window.location.search).get("page") || "form");
+
+  const AADHAAR_LOCK_KEYS = ["aadhaar", "name", "dob", "gender", "mobile", "address"];
+
+  const VALIDATION_OPTIONS = [
+    { v: "none", t: "None" },
+    { v: "number", t: "Number Only" },
+    { v: "mobile", t: "10-Digit Mobile" },
+    { v: "aadhaar", t: "12-Digit Aadhaar" },
+    { v: "email", t: "Email ID" },
+    { v: "alpha", t: "Letters Only (A-Z)" },
+    { v: "exact_len", t: "Exact Length" },
+    { v: "min_max", t: "Min-Max Length" },
+    { v: "regex", t: "Custom Regex" }
+  ];
+
+  let formFields = [];
+  let currentTheme = {
+    heading: "Candidate Information Form",
+    subtitle: "Apna 12-digit Aadhaar Number dalein — e-Aadhaar se extracted details auto-fill hokar lock ho jayengi, baki khali fields bharein.",
+    logoUrl: "",
+    fontFamily: "'Segoe UI', system-ui, sans-serif",
+    headingSize: 24,
+    headingAlign: "left",
+    pageBg: "#0f172a",
+    cardBg: "#1e293b",
+    headingColor: "#f8fafc",
+    textColor: "#f1f5f9",
+    accentColor: "#22c55e"
+  };
+
+  let extractedQueue = [];
+  let allRecordsData = { headers: [], rows: [] };
+  let selectedAadhaars = new Set();
+  let adminUnlocked = false;
+  let lastSyncedAadhaar = "";
+
+  function callServer(action, ...args) {
+    if (IS_GAS) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject)[action](...args);
+      });
+    }
+    if (!EXTERNAL_API_URL) {
+      return Promise.reject(new Error("EXTERNAL_API_URL khali hai. Apna Google Apps Script /exec link paste karein."));
+    }
+    return fetch(EXTERNAL_API_URL, {
+      method: "POST",
+      credentials: "omit",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: action, args: args })
+    })
+      .then(res => res.json())
+      .then(json => {
+        if (!json.ok) throw new Error(json.error || "Server error");
+        return json.result;
+      });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => t.style.display = "none", 3500);
+  }
+
+  window.onload = async () => {
+    document.getElementById("public-link-text").textContent = APP_URL;
+    try {
+      await Promise.all([loadThemeSettings(), loadSavedCropSettings(), loadFormFields()]);
+      if (INITIAL_PAGE === "admin") openAdmin();
+      else switchMode("form");
+    } catch (err) {
+      alert("Load Error: " + err.message);
+    }
+  };
+
+  function switchMode(mode) {
+    document.getElementById("view-form").classList.toggle("hidden", mode !== "form");
+    document.getElementById("view-admin").classList.toggle("hidden", mode !== "admin");
+    document.getElementById("btn-logout").classList.toggle("hidden", !adminUnlocked || mode !== "admin");
+    document.body.classList.toggle("mode-form", mode === "form");
+    if (mode === "form") {
+      applyThemeToPublicForm(currentTheme);
+      renderPublicForm();
+    }
+  }
+
+  async function openAdmin() {
+    if (adminUnlocked) {
+      switchMode("admin");
+      loadAllRecords();
+      renderFieldsEditor();
+      populateThemeInputs(currentTheme);
+      return;
+    }
+    const pin = prompt("Admin Password / PIN dalein (Default: 1234):");
+    if (!pin) return;
+    try {
+      const ok = await callServer("verifyAdminPin", pin);
+      if (ok) {
+        adminUnlocked = true;
+        switchMode("admin");
+        loadAllRecords();
+        renderFieldsEditor();
+        populateThemeInputs(currentTheme);
+        loadSavedCropSettings();
+      } else {
+        alert("Galat Password / PIN!");
+      }
+    } catch (err) {
+      alert("Error: " + err.message);
+    }
+  }
+
+  function logoutAdmin() {
+    adminUnlocked = false;
+    switchMode("form");
+    showToast("Admin panel se logout ho gaya.");
+  }
+
+  function openTab(tabId, btn) {
+    ["tab-bulk", "tab-records", "tab-fields", "tab-theme", "tab-settings"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    document.getElementById(tabId).classList.remove("hidden");
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    if (tabId === "tab-records") loadAllRecords();
+    if (tabId === "tab-fields") renderFieldsEditor();
+    if (tabId === "tab-theme") populateThemeInputs(currentTheme);
+  }
+
+  function copyPublicLink() {
+    navigator.clipboard.writeText(APP_URL);
+    showToast("Public Form Link copy ho gaya!");
+  }
+
+  // ================= FORM THEME ENGINE =================
+  function isLightHex(hex) {
+    const clean = (hex || "#0f172a").replace("#", "");
+    if (clean.length !== 6) return false;
+    const r = parseInt(clean.substr(0, 2), 16);
+    const g = parseInt(clean.substr(2, 2), 16);
+    const b = parseInt(clean.substr(4, 2), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+  }
+
+  async function loadThemeSettings() {
+    const saved = await callServer("getThemeSettings");
+    if (saved) currentTheme = Object.assign({}, currentTheme, saved);
+    applyThemeToPublicForm(currentTheme);
+  }
+
+  function applyThemeToPublicForm(th) {
+    const root = document.documentElement;
+    const lightCard = isLightHex(th.cardBg);
+    root.style.setProperty("--f-page-bg", th.pageBg);
+    root.style.setProperty("--f-card-bg", th.cardBg);
+    root.style.setProperty("--f-heading", th.headingColor);
+    root.style.setProperty("--f-text", th.textColor);
+    root.style.setProperty("--f-accent", th.accentColor);
+    root.style.setProperty("--f-font", th.fontFamily);
+    root.style.setProperty("--f-input-bg", lightCard ? "#f8fafc" : "#0f172a");
+    root.style.setProperty("--f-input-border", lightCard ? "#cbd5e1" : "#334155");
+
+    const hdr = document.getElementById("form-header-area");
+    const hEl = document.getElementById("form-main-heading");
+    const subEl = document.getElementById("form-main-subtitle");
+    const logoEl = document.getElementById("form-logo-img");
+
+    hdr.style.textAlign = th.headingAlign || "left";
+    hEl.textContent = th.heading || "Candidate Information Form";
+    hEl.style.fontSize = (th.headingSize || 24) + "px";
+    hEl.style.color = th.headingColor;
+    subEl.textContent = th.subtitle || "";
+
+    if (th.logoUrl && th.logoUrl.trim()) {
+      logoEl.src = th.logoUrl.trim();
+      logoEl.classList.remove("hidden");
+    } else {
+      logoEl.classList.add("hidden");
+    }
+  }
+
+  function populateThemeInputs(th) {
+    document.getElementById("th-heading").value = th.heading || "";
+    document.getElementById("th-subtitle").value = th.subtitle || "";
+    document.getElementById("th-logo").value = th.logoUrl || "";
+    document.getElementById("th-font").value = th.fontFamily || "'Segoe UI', system-ui, sans-serif";
+    document.getElementById("th-hsize").value = th.headingSize || 24;
+    document.getElementById("th-halign").value = th.headingAlign || "left";
+    document.getElementById("th-pagebg").value = th.pageBg || "#0f172a";
+    document.getElementById("th-cardbg").value = th.cardBg || "#1e293b";
+    document.getElementById("th-hcolor").value = th.headingColor || "#f8fafc";
+    document.getElementById("th-tcolor").value = th.textColor || "#f1f5f9";
+    document.getElementById("th-accent").value = th.accentColor || "#22c55e";
+    updateThemePreview();
+  }
+
+  function readThemeFromInputs() {
+    return {
+      heading: document.getElementById("th-heading").value.trim() || "Candidate Information Form",
+      subtitle: document.getElementById("th-subtitle").value.trim(),
+      logoUrl: document.getElementById("th-logo").value.trim(),
+      fontFamily: document.getElementById("th-font").value,
+      headingSize: parseInt(document.getElementById("th-hsize").value, 10) || 24,
+      headingAlign: document.getElementById("th-halign").value,
+      pageBg: document.getElementById("th-pagebg").value,
+      cardBg: document.getElementById("th-cardbg").value,
+      headingColor: document.getElementById("th-hcolor").value,
+      textColor: document.getElementById("th-tcolor").value,
+      accentColor: document.getElementById("th-accent").value
+    };
+  }
+
+  function updateThemePreview() {
+    const th = readThemeFromInputs();
+    const lightCard = isLightHex(th.cardBg);
+    const outer = document.getElementById("theme-preview-outer");
+    const card = document.getElementById("theme-preview-card");
+    const logo = document.getElementById("pv-logo");
+    const h = document.getElementById("pv-heading");
+    const sub = document.getElementById("pv-subtitle");
+    const inp = document.getElementById("pv-input");
+    const btn = document.getElementById("pv-btn");
+
+    outer.style.background = th.pageBg;
+    card.style.background = th.cardBg;
+    card.style.color = th.textColor;
+    card.style.fontFamily = th.fontFamily;
+    card.style.borderTopColor = th.accentColor;
+
+    h.textContent = th.heading;
+    h.style.color = th.headingColor;
+    h.style.fontSize = th.headingSize + "px";
+    h.style.textAlign = th.headingAlign;
+    sub.textContent = th.subtitle;
+    sub.style.textAlign = th.headingAlign;
+
+    if (th.logoUrl) {
+      logo.src = th.logoUrl;
+      logo.classList.remove("hidden");
+      logo.style.display = "block";
+      logo.style.margin = th.headingAlign === "center" ? "0 auto 8px auto" : "0 0 8px 0";
+    } else {
+      logo.classList.add("hidden");
+    }
+
+    inp.style.background = lightCard ? "#f8fafc" : "#0f172a";
+    inp.style.borderColor = lightCard ? "#cbd5e1" : "#334155";
+    inp.style.color = th.textColor;
+    btn.style.background = th.accentColor;
+  }
+
+  function applyThemePreset(name) {
+    const presets = {
+      dark: { pageBg: "#0f172a", cardBg: "#1e293b", headingColor: "#f8fafc", textColor: "#f1f5f9", accentColor: "#22c55e", fontFamily: "'Segoe UI', system-ui, sans-serif" },
+      light: { pageBg: "#f0ebf8", cardBg: "#ffffff", headingColor: "#202124", textColor: "#3c4043", accentColor: "#673ab7", fontFamily: "'Roboto', sans-serif" },
+      blue: { pageBg: "#eff6ff", cardBg: "#ffffff", headingColor: "#1e3a8a", textColor: "#1e293b", accentColor: "#2563eb", fontFamily: "'Poppins', sans-serif" },
+      emerald: { pageBg: "#ecfdf5", cardBg: "#ffffff", headingColor: "#064e3b", textColor: "#1f2937", accentColor: "#059669", fontFamily: "'Inter', sans-serif" }
+    };
+    const p = presets[name];
+    if (!p) return;
+    const merged = Object.assign(readThemeFromInputs(), p);
+    populateThemeInputs(merged);
+  }
+
+  async function saveThemeToServer() {
+    const th = readThemeFromInputs();
+    const res = await callServer("saveThemeSettings", th);
+    currentTheme = res.theme;
+    applyThemeToPublicForm(currentTheme);
+    showToast("Form Theme save ho gaya!");
+  }
+
+  // ================= SETTINGS & PASSWORD =================
+  function applyCropInputs(c) {
+    ["crop-x", "set-crop-x"].forEach(id => document.getElementById(id).value = c.x);
+    ["crop-y", "set-crop-y"].forEach(id => document.getElementById(id).value = c.y);
+    ["crop-w", "set-crop-w"].forEach(id => document.getElementById(id).value = c.w);
+    ["crop-h", "set-crop-h"].forEach(id => document.getElementById(id).value = c.h);
+  }
+
+  async function loadSavedCropSettings() {
+    const c = await callServer("getCropSettings");
+    if (c) applyCropInputs(c);
+  }
+
+  async function saveCurrentCropSettings() {
+    const crop = {
+      x: parseFloat(document.getElementById("crop-x").value),
+      y: parseFloat(document.getElementById("crop-y").value),
+      w: parseFloat(document.getElementById("crop-w").value),
+      h: parseFloat(document.getElementById("crop-h").value)
+    };
+    const res = await callServer("saveCropSettings", crop);
+    applyCropInputs(res.crop);
+    showToast("Photo crop settings permanent save ho gayi!");
+  }
+
+  async function saveSettingsTabCrop() {
+    const crop = {
+      x: parseFloat(document.getElementById("set-crop-x").value),
+      y: parseFloat(document.getElementById("set-crop-y").value),
+      w: parseFloat(document.getElementById("set-crop-w").value),
+      h: parseFloat(document.getElementById("set-crop-h").value)
+    };
+    const res = await callServer("saveCropSettings", crop);
+    applyCropInputs(res.crop);
+    showToast("Crop defaults save ho gaye!");
+  }
+
+  async function updateAdminPassword() {
+    const cur = document.getElementById("pwd-current").value.trim();
+    const next = document.getElementById("pwd-new").value.trim();
+    const conf = document.getElementById("pwd-confirm").value.trim();
+    const msg = document.getElementById("pwd-msg");
+
+    if (!cur || !next) {
+      msg.innerHTML = `<span class="badge badge-err">Current aur New password dono bharein.</span>`;
+      return;
+    }
+    if (next !== conf) {
+      msg.innerHTML = `<span class="badge badge-err">New Password aur Confirm Password match nahi kar rahe.</span>`;
+      return;
+    }
+
+    try {
+      await callServer("changeAdminPassword", cur, next);
+      msg.innerHTML = `<span class="badge badge-ok">Admin password successfully update ho gaya!</span>`;
+      document.getElementById("pwd-current").value = "";
+      document.getElementById("pwd-new").value = "";
+      document.getElementById("pwd-confirm").value = "";
+      showToast("Password change ho gaya!");
+    } catch (err) {
+      msg.innerHTML = `<span class="badge badge-err">${escapeHtml(err.message)}</span>`;
+    }
+  }
+
+  // ================= PUBLIC FORM + VALIDATION + AUTO SYNC & LOCK =================
+  async function loadFormFields() {
+    formFields = await callServer("getFormFields");
+    renderPublicForm();
+  }
+
+  function validateField(f, val) {
+    const v = String(val || "").trim();
+    if (!v) {
+      if (f.required) return f.errorMsg || `${f.label} bharna zaroori hai.`;
+      return "";
+    }
+
+    const rule = f.validationType || "none";
+    const param = String(f.validationParam || "").trim();
+
+    if (rule === "number" && !/^\d+$/.test(v)) {
+      return f.errorMsg || `${f.label} me sirf numbers (0-9) dalein.`;
+    }
+    if (rule === "mobile" && !/^[6-9]\d{9}$/.test(v.replace(/\D/g, ""))) {
+      return f.errorMsg || `Valid 10-digit mobile number dalein.`;
+    }
+    if (rule === "aadhaar" && !/^\d{12}$/.test(v.replace(/\D/g, ""))) {
+      return f.errorMsg || `Valid 12-digit Aadhaar number dalein.`;
+    }
+    if (rule === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+      return f.errorMsg || `Valid Email ID dalein (e.g. name@gmail.com).`;
+    }
+    if (rule === "alpha" && !/^[A-Za-z\s\.]+$/.test(v)) {
+      return f.errorMsg || `${f.label} me sirf English letters (A-Z) likhein.`;
+    }
+    if (rule === "exact_len") {
+      const n = parseInt(param, 10);
+      if (n > 0 && v.length !== n) {
+        return f.errorMsg || `${f.label} me exact ${n} characters hone chahiye.`;
+      }
+    }
+    if (rule === "min_max") {
+      const parts = param.split(/[-,]/).map(s => parseInt(s.trim(), 10));
+      const min = parts[0] || 0;
+      const max = parts[1] || 9999;
+      if (v.length < min || v.length > max) {
+        return f.errorMsg || `${f.label} ${min} se ${max} characters ke beech hona chahiye.`;
+      }
+    }
+    if (rule === "regex" && param) {
+      try {
+        const rx = new RegExp(param);
+        if (!rx.test(v)) return f.errorMsg || `${f.label} ka format sahi nahi hai.`;
+      } catch (e) {}
+    }
+    return "";
+  }
+
+  function checkSingleFieldUI(key) {
+    const f = formFields.find(item => item.key === key);
+    const el = document.getElementById("fld_" + key);
+    const errEl = document.getElementById("err_" + key);
+    if (!f || !el || !errEl) return true;
+    const msg = validateField(f, el.value);
+    errEl.textContent = msg;
+    el.classList.toggle("input-invalid", Boolean(msg));
+    return !msg;
+  }
+
+  function renderPublicForm() {
+    const container = document.getElementById("dynamic-fields-container");
+    container.innerHTML = "";
+    formFields.filter(f => f.active).forEach(f => {
+      const div = document.createElement("div");
+      div.className = "form-group";
+      const reqStar = f.required ? `<span class="req">*</span>` : `<span class="small"> (Optional)</span>`;
+      let inputHtml = "";
+
+      if (f.type === "textarea") {
+        inputHtml = `<textarea id="fld_${f.key}" name="${f.key}" rows="3" onblur="checkSingleFieldUI('${f.key}')"></textarea>`;
+      } else if (f.type === "select") {
+        const opts = f.options.split(",").map(o => o.trim()).filter(Boolean);
+        inputHtml = `<select id="fld_${f.key}" name="${f.key}" onchange="checkSingleFieldUI('${f.key}')">
+          <option value="">-- Select --</option>
+          ${opts.map(o => `<option value="${o}">${o}</option>`).join("")}
+        </select>`;
+      } else {
+        const extra = f.key === "aadhaar"
+          ? `maxlength="14" placeholder="12-digit Aadhaar Number" oninput="handleAadhaarTyping(this.value)" onblur="checkSingleFieldUI('${f.key}')"`
+          : `onblur="checkSingleFieldUI('${f.key}')"`;
+        inputHtml = `<input type="${f.type}" id="fld_${f.key}" name="${f.key}" ${extra} />`;
+      }
+
+      div.innerHTML = `
+        <label id="lbl_${f.key}" for="fld_${f.key}">${escapeHtml(f.label)}${reqStar}<span id="lock_${f.key}" class="lock-tag hidden">🔒 Locked</span></label>
+        ${inputHtml}
+        <div id="err_${f.key}" class="field-err"></div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function setFieldLocked(key, locked) {
+    const el = document.getElementById("fld_" + key);
+    const tag = document.getElementById("lock_" + key);
+    if (!el) return;
+    if (el.tagName === "SELECT") el.disabled = locked;
+    else el.readOnly = locked;
+    el.classList.toggle("locked-field", locked);
+    if (tag) tag.classList.toggle("hidden", !locked);
+  }
+
+  function unlockAllFormFields() {
+    formFields.forEach(f => setFieldLocked(f.key, false));
+  }
+
+  function resetPublicForm() {
+    document.getElementById("dynamic-form").reset();
+    unlockAllFormFields();
+    document.querySelectorAll(".field-err").forEach(e => e.textContent = "");
+    document.querySelectorAll(".input-invalid").forEach(e => e.classList.remove("input-invalid"));
+    document.getElementById("sync-status").innerHTML = "";
+    document.getElementById("form-photo-box").classList.add("hidden");
+    lastSyncedAadhaar = "";
+  }
+
+  async function handleAadhaarTyping(val) {
+    const clean = val.replace(/\D/g, "");
+    if (clean.length === 12 && clean !== lastSyncedAadhaar) {
+      lastSyncedAadhaar = clean;
+      const statusEl = document.getElementById("sync-status");
+      statusEl.innerHTML = `<span class="badge badge-info">Aadhaar check ho raha hai...</span>`;
+
+      try {
+        const res = await callServer("lookupByAadhaar", clean);
+        unlockAllFormFields();
+        if (res.found) {
+          statusEl.innerHTML = `<span class="badge badge-ok">Record mil gaya! e-Aadhaar fields auto-fill aur lock ho gayi hain — baki khali fields bharein.</span> <button type="button" class="btn btn-outline" style="padding:4px 8px; margin-left:6px; font-size:11px; color:inherit; border-color:currentColor;" onclick="resetPublicForm()">Reset</button>`;
+
+          Object.keys(res.data).forEach(k => {
+            const el = document.getElementById("fld_" + k);
+            const v = (res.data[k] || "").trim();
+            if (el && v) {
+              if (el.tagName === "SELECT") {
+                const matchOpt = Array.from(el.options).find(o => o.value.toLowerCase() === v.toLowerCase());
+                el.value = matchOpt ? matchOpt.value : v;
+              } else {
+                el.value = v;
+              }
+              if (AADHAAR_LOCK_KEYS.includes(k)) setFieldLocked(k, true);
+              checkSingleFieldUI(k);
+            }
+          });
+          setFieldLocked("aadhaar", true);
+
+          if (res.photoPreview) {
+            document.getElementById("form-photo-preview").src = res.photoPreview;
+            document.getElementById("form-photo-box").classList.remove("hidden");
+          } else {
+            document.getElementById("form-photo-box").classList.add("hidden");
+          }
+        } else {
+          statusEl.innerHTML = `<span class="badge badge-info">Naya Aadhaar record hai — sabhi details khud bharein.</span>`;
+          document.getElementById("form-photo-box").classList.add("hidden");
+        }
+      } catch (err) {
+        statusEl.innerHTML = `<span class="badge badge-err">Sync Error: ${escapeHtml(err.message)}</span>`;
+      }
+    }
+  }
+
+  async function submitPublicForm(e) {
+    e.preventDefault();
+    let firstInvalidEl = null;
+    const payload = {};
+
+    formFields.filter(f => f.active).forEach(f => {
+      const el = document.getElementById("fld_" + f.key);
+      if (!el) return;
+      const ok = checkSingleFieldUI(f.key);
+      if (!ok && !firstInvalidEl) firstInvalidEl = el;
+      payload[f.key] = el.value.trim();
+    });
+
+    if (firstInvalidEl) {
+      firstInvalidEl.focus();
+      showToast("Kripya red marked fields ko sahi karein!");
+      return;
+    }
+
+    const btn = document.getElementById("btn-submit-form");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    try {
+      const res = await callServer("saveRecord", payload);
+      btn.disabled = false;
+      btn.textContent = "Submit / Update Form";
+      showToast(res.action === "updated" ? "Record successfully update ho gaya!" : "Naya form submit ho gaya!");
+      resetPublicForm();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = "Submit / Update Form";
+      alert("Error: " + err.message);
+    }
+  }
+
+  // ================= PURE ENGLISH ADDRESS & E-AADHAAR PARSER =================
+  function getPasswordForFile(fileName) {
+    const raw = document.getElementById("bulk-passwords").value.trim();
+    const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
+    for (const line of lines) {
+      if (line.includes("=")) {
+        const [f, p] = line.split("=");
+        if (f.trim().toLowerCase() === fileName.toLowerCase()) return p.trim();
+      }
+    }
+    if (lines.length === 1 && !lines[0].includes("=")) return lines[0];
+    const base = fileName.replace(/\.pdf$/i, "").replace(/[^a-zA-Z0-9]/g, "");
+    if (/^[a-zA-Z]{4}\d{4}$/.test(base)) return base.toUpperCase();
+    return "";
+  }
+
+  function buildVisualLines(items, minX, maxX) {
+    const filtered = items.filter(it => {
+      const s = (it.str || "").trim();
+      if (!s) return false;
+      const x = it.transform ? it.transform[4] : 0;
+      return x >= minX && x <= maxX;
+    });
+
+    const rows = [];
+    filtered.forEach(it => {
+      const x = it.transform[4];
+      const y = it.transform[5];
+      let row = rows.find(r => Math.abs(r.y - y) < 4.5);
+      if (!row) {
+        row = { y, items: [] };
+        rows.push(row);
+      }
+      row.items.push({ x, str: it.str });
+    });
+
+    rows.sort((a, b) => b.y - a.y);
+    return rows.map(r => {
+      r.items.sort((a, b) => a.x - b.x);
+      return r.items.map(i => i.str).join(" ").replace(/\s+/g, " ").trim();
+    }).filter(Boolean);
+  }
+
+  function extractValidEnglishName(rawLine) {
+    if (!rawLine) return "";
+    if (/\d/.test(rawLine)) return "";
+    if (/^\s*(To\b|Address|S\s*\/\s*O|D\s*\/\s*O|W\s*\/\s*O|C\s*\/\s*O|DOB|Date|Year|Enrolment|Enrollment|VID|Mobile|Mob)/i.test(rawLine)) return "";
+    if (rawLine.includes(":") || rawLine.includes("/")) return "";
+
+    const engOnly = rawLine.replace(/[^A-Za-z\s\.]/g, " ").replace(/\s+/g, " ").trim();
+    if (engOnly.length < 3 || engOnly.length > 50) return "";
+
+    const nonSpaceTotal = rawLine.replace(/\s/g, "").length;
+    const engCount = (rawLine.match(/[A-Za-z\.]/g) || []).length;
+    if (nonSpaceTotal === 0 || (engCount / nonSpaceTotal) < 0.75) return "";
+
+    const blocked = /\b(government|india|unique|identification|authority|aadhaar|aadhar|enrolment|enrollment|download|issue|issued|birth|male|female|transgender|address|mobile|signature|valid|verified|help|uidai|virtual|proof|identity|citizenship|information|print|cut|here|update|biometric|mandatory|scan|code|your|number|mera|meri|pehchan|district|state|village|post|office|block|ward|pin)\b/i;
+    if (blocked.test(engOnly)) return "";
+
+    return engOnly;
+  }
+
+  function findNameFromLines(lines) {
+    for (let i = 0; i < lines.length; i++) {
+      if (/\b(DOB|Date of Birth|Year of Birth)\b/i.test(lines[i])) {
+        for (let k = i - 1; k >= Math.max(0, i - 4); k--) {
+          const candidate = extractValidEnglishName(lines[k]);
+          if (candidate) return candidate;
+        }
+      }
+    }
+    for (let i = 0; i < lines.length; i++) {
+      if (/\b(S\s*\/\s*O|D\s*\/\s*O|W\s*\/\s*O|C\s*\/\s*O)\b/i.test(lines[i])) {
+        for (let k = i - 1; k >= Math.max(0, i - 4); k--) {
+          const candidate = extractValidEnglishName(lines[k]);
+          if (candidate) return candidate;
+        }
+      }
+    }
+    for (let i = 0; i < lines.length; i++) {
+      if (/^To\b/i.test(lines[i])) {
+        for (let k = i + 1; k <= Math.min(lines.length - 1, i + 4); k++) {
+          if (/\b(S\s*\/\s*O|D\s*\/\s*O|W\s*\/\s*O|C\s*\/\s*O)\b/i.test(lines[k])) break;
+          const candidate = extractValidEnglishName(lines[k]);
+          if (candidate) return candidate;
+        }
+      }
+    }
+    return "";
+  }
+
+  function extractGender(text) {
+    if (/\bFEMALE\b/i.test(text)) return "Female";
+    if (/\bTRANSGENDER\b/i.test(text)) return "Other";
+    if (/\bMALE\b/i.test(text)) return "Male";
+    return "";
+  }
+
+  function countEnglishLetters(str) {
+    return ((str || "").match(/[A-Za-z]/g) || []).length;
+  }
+
+  function countIndicLetters(str) {
+    return ((str || "").match(/[\u0900-\u0DFF]/g) || []).length;
+  }
+
+  function filterEnglishLines(lines) {
+    return lines.filter(line => {
+      const indic = countIndicLetters(line);
+      if (indic === 0) return true;
+      const eng = countEnglishLetters(line);
+      return eng >= 8 && indic <= 4;
+    }).map(line => line.replace(/[\u0900-\u0DFF]+/g, " ").replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+  }
+
+  function cleanAddressText(str) {
+    let s = String(str || "");
+    if (/\bAddress\s*:/i.test(s)) s = s.split(/\bAddress\s*:/i).pop();
+    return s
+      .replace(/[\u0900-\u0DFF]+/g, " ")
+      .replace(/^\s*Address\s*:\s*/i, "")
+      .replace(/\b([SDWC])\s*\/\s*O\b/gi, "$1/O")
+      .replace(/\s*,\s*/g, ", ")
+      .replace(/\s*:\s*/g, ": ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function findBestEnglishAddress(text) {
+    if (!text) return "";
+    const patterns = [
+      /(?:Address\s*:\s*)?((?:[SDWC]\s*\/\s*O)\s*:?[\s\S]{8,280}?\b\d{6}\b)/gi,
+      /Address\s*:\s*([\s\S]{10,280}?\b\d{6}\b)/gi
+    ];
+
+    for (const regex of patterns) {
+      let best = "";
+      let m;
+      while ((m = regex.exec(text)) !== null) {
+        let candidate = (m[1] || "").trim();
+        if (/\bAddress\s*:/i.test(candidate)) {
+          candidate = candidate.split(/\bAddress\s*:/i).pop().trim();
+        }
+        const indic = countIndicLetters(candidate);
+        const eng = countEnglishLetters(candidate);
+        if (indic > 2) continue;
+        if (eng < 10) continue;
+        if (!best || eng > countEnglishLetters(best)) best = candidate;
+      }
+      if (best) return cleanAddressText(best);
+    }
+    return "";
+  }
+
+  function extractAddress(leftLines, rightLines, rawCleanText) {
+    const addrIdx = rightLines.findIndex(l => /\bAddress\s*:/i.test(l));
+    if (addrIdx !== -1) {
+      const afterLabel = filterEnglishLines(rightLines.slice(addrIdx)).join(" ");
+      const found = findBestEnglishAddress(afterLabel);
+      if (found) return found;
+    }
+
+    const engRight = filterEnglishLines(rightLines).join(" ");
+    let addr = findBestEnglishAddress(engRight);
+    if (addr) return addr;
+
+    const engLeft = filterEnglishLines(leftLines).join(" ");
+    addr = findBestEnglishAddress(engLeft);
+    if (addr) return addr;
+
+    return findBestEnglishAddress(rawCleanText) || "";
+  }
+
+  function parseAadhaarPage(textContent, pageWidth) {
+    const items = textContent.items || [];
+    const leftLines = buildVisualLines(items, -100, pageWidth * 0.53);
+    const rightLines = buildVisualLines(items, pageWidth * 0.46, pageWidth + 100);
+    const allLines = buildVisualLines(items, -100, pageWidth + 100);
+
+    const rawClean = items.map(it => it.str).join(" ").replace(/\s+/g, " ").trim();
+    const cleanText = allLines.join(" ").replace(/\s+/g, " ").trim();
+
+    const name = findNameFromLines(leftLines) || findNameFromLines(allLines);
+    const aadhaarMatch = cleanText.match(/\b(\d{4}\s?\d{4}\s?\d{4})\b/) || rawClean.match(/\b(\d{4}\s?\d{4}\s?\d{4})\b/);
+    const dobMatch = cleanText.match(/(?:DOB|Date of Birth|Year of Birth)\s*[:\/\-]?\s*(\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{4})/i);
+    const gender = extractGender(leftLines.join(" ")) || extractGender(cleanText) || extractGender(rawClean);
+    const mobMatch = cleanText.match(/(?:Mobile|Mob)\s*[:\.]?\s*(\d{10})/i) || cleanText.match(/\b([6-9]\d{9})\b/);
+    const address = extractAddress(leftLines, rightLines, rawClean);
+
+    return {
+      name: name,
+      aadhaar: aadhaarMatch ? aadhaarMatch[1].replace(/\s/g, "") : "",
+      dob: dobMatch ? dobMatch[1] : "",
+      gender: gender,
+      mobile: mobMatch ? mobMatch[1] : "",
+      address: address
+    };
+  }
+
+  async function processBulkPDFs() {
+    const files = Array.from(document.getElementById("bulk-files").files);
+    if (!files.length) return alert("Pehle e-Aadhaar PDF files select karein.");
+
+    extractedQueue = [];
+    const tbody = document.getElementById("bulk-preview-body");
+    tbody.innerHTML = "";
+    document.getElementById("bulk-preview-table").classList.remove("hidden");
+    const prog = document.getElementById("bulk-progress");
+
+    const cx = parseFloat(document.getElementById("crop-x").value) / 100;
+    const cy = parseFloat(document.getElementById("crop-y").value) / 100;
+    const cw = parseFloat(document.getElementById("crop-w").value) / 100;
+    const ch = parseFloat(document.getElementById("crop-h").value) / 100;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      prog.textContent = `Processing ${i + 1} / ${files.length}: ${file.name}...`;
+      const arrayBuf = await file.arrayBuffer();
+      const base64Pdf = arrayBufferToBase64(arrayBuf);
+
+      let pwd = getPasswordForFile(file.name);
+      let pdfDoc = null;
+
+      try {
+        pdfDoc = await pdfjsLib.getDocument({ data: arrayBuf.slice(0), password: pwd }).promise;
+      } catch (e) {
+        if (e.name === "PasswordException") {
+          pwd = prompt(`"${file.name}" ke liye e-Aadhaar Password dalein (e.g. RAVI1998):`);
+          if (pwd) {
+            try {
+              pdfDoc = await pdfjsLib.getDocument({ data: arrayBuf.slice(0), password: pwd }).promise;
+            } catch (e2) {}
+          }
+        }
+      }
+
+      if (!pdfDoc) {
+        tbody.innerHTML += `<tr><td colspan="7">${escapeHtml(file.name)}</td><td><span class="badge badge-err">Wrong Password / Error</span></td></tr>`;
+        continue;
+      }
+
+      const page = await pdfDoc.getPage(1);
+      const baseViewport = page.getViewport({ scale: 1.0 });
+      const textContent = await page.getTextContent();
+      const parsed = parseAadhaarPage(textContent, baseViewport.width);
+
+      const viewport = page.getViewport({ scale: 2.0 });
+      const fullCanvas = document.createElement("canvas");
+      fullCanvas.width = viewport.width;
+      fullCanvas.height = viewport.height;
+      await page.render({ canvasContext: fullCanvas.getContext("2d"), viewport }).promise;
+
+      const cropCanvas = document.createElement("canvas");
+      const sx = viewport.width * cx, sy = viewport.height * cy;
+      const sw = viewport.width * cw, sh = viewport.height * ch;
+      cropCanvas.width = sw; cropCanvas.height = sh;
+      cropCanvas.getContext("2d").drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+      const photoBase64 = cropCanvas.toDataURL("image/jpeg", 0.92);
+
+      const idx = extractedQueue.length;
+      extractedQueue.push({
+        ...parsed,
+        pdfBase64: base64Pdf,
+        photoBase64: photoBase64,
+        fileName: file.name
+      });
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><img src="${photoBase64}" class="thumb" /></td>
+        <td><input value="${escapeHtml(parsed.name)}" onchange="extractedQueue[${idx}].name=this.value" /></td>
+        <td><input value="${escapeHtml(parsed.aadhaar)}" onchange="extractedQueue[${idx}].aadhaar=this.value" /></td>
+        <td><input value="${escapeHtml(parsed.dob)}" onchange="extractedQueue[${idx}].dob=this.value" /></td>
+        <td>
+          <select onchange="extractedQueue[${idx}].gender=this.value" style="min-width:95px;">
+            <option value="">--</option>
+            <option value="Male" ${parsed.gender === "Male" ? "selected" : ""}>Male</option>
+            <option value="Female" ${parsed.gender === "Female" ? "selected" : ""}>Female</option>
+            <option value="Other" ${parsed.gender === "Other" ? "selected" : ""}>Other</option>
+          </select>
+        </td>
+        <td><input value="${escapeHtml(parsed.mobile)}" onchange="extractedQueue[${idx}].mobile=this.value" /></td>
+        <td><textarea rows="2" style="min-width:200px;" onchange="extractedQueue[${idx}].address=this.value">${escapeHtml(parsed.address)}</textarea></td>
+        <td id="row-status-${idx}"><span class="badge badge-info">Ready</span></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    prog.textContent = `Extraction complete! ${extractedQueue.length} files ready to save.`;
+    if (extractedQueue.length > 0) {
+      document.getElementById("btn-save-bulk").classList.remove("hidden");
+    }
+  }
+
+  async function saveAllExtracted() {
+    const btn = document.getElementById("btn-save-bulk");
+    btn.disabled = true;
+    for (let i = 0; i < extractedQueue.length; i++) {
+      const rec = extractedQueue[i];
+      const st = document.getElementById(`row-status-${i}`);
+      st.innerHTML = `<span class="badge badge-info">Saving...</span>`;
+      try {
+        await callServer("saveRecord", rec);
+        st.innerHTML = `<span class="badge badge-ok">Saved</span>`;
+      } catch (err) {
+        st.innerHTML = `<span class="badge badge-err">${escapeHtml(err.message)}</span>`;
+      }
+    }
+    btn.disabled = false;
+    showToast("Bulk save complete! Records Drive aur Sheet me save ho gaye.");
+  }
+
+  // ================= RECORDS, CHECKBOX SELECTION & EXPORTS =================
+  async function loadAllRecords() {
+    try {
+      allRecordsData = await callServer("getAllRecords");
+      renderRecordsTable();
+    } catch (err) {
+      alert("Records Load Error: " + err.message);
+    }
+  }
+
+  function getFilteredRecords() {
+    const q = (document.getElementById("record-search").value || "").toLowerCase();
+    return allRecordsData.rows.filter(r =>
+      (r.name || "").toLowerCase().includes(q) ||
+      (r.aadhaar || "").includes(q) ||
+      (r.mobile || "").includes(q) ||
+      (r.gender || "").toLowerCase().includes(q)
+    );
+  }
+
+  function updateSelectedBadge() {
+    document.getElementById("selected-count-badge").textContent = `Selected: ${selectedAadhaars.size}`;
+  }
+
+  function toggleSelectAll(masterChk) {
+    const filtered = getFilteredRecords();
+    filtered.forEach(r => {
+      if (masterChk.checked) selectedAadhaars.add(r.aadhaar);
+      else selectedAadhaars.delete(r.aadhaar);
+    });
+    document.querySelectorAll(".rec-chk").forEach(cb => cb.checked = masterChk.checked);
+    updateSelectedBadge();
+  }
+
+  function toggleRowSelect(aadhaar, chk) {
+    if (chk.checked) selectedAadhaars.add(aadhaar);
+    else selectedAadhaars.delete(aadhaar);
+    const filtered = getFilteredRecords();
+    const allChecked = filtered.length > 0 && filtered.every(r => selectedAadhaars.has(r.aadhaar));
+    const master = document.getElementById("records-select-all");
+    if (master) master.checked = allChecked;
+    updateSelectedBadge();
+  }
+
+  function getRowsForExport() {
+    if (selectedAadhaars.size > 0) {
+      return allRecordsData.rows.filter(r => selectedAadhaars.has(r.aadhaar));
+    }
+    const filtered = getFilteredRecords();
+    if (!filtered.length) return [];
+    const ok = confirm(`Aapne koi record check nahi kiya hai.\nKya aap sabhi ${filtered.length} records export karna chahte hain?`);
+    return ok ? filtered : [];
+  }
+
+  function renderRecordsTable() {
+    const head = document.getElementById("records-head");
+    const body = document.getElementById("records-body");
+    const filtered = getFilteredRecords();
+    const allChecked = filtered.length > 0 && filtered.every(r => selectedAadhaars.has(r.aadhaar));
+
+    head.innerHTML = `<tr>
+      <th style="width:38px; text-align:center;">
+        <input type="checkbox" id="records-select-all" class="chk" ${allChecked ? "checked" : ""} onchange="toggleSelectAll(this)" title="Select All" />
+      </th>
+      <th>Aadhaar</th><th>Name</th><th>DOB</th><th>Gender</th><th>Mobile</th><th>Address</th><th>e-Aadhaar PDF</th><th>Photo</th>
+    </tr>`;
+
+    if (!filtered.length) {
+      body.innerHTML = `<tr><td colspan="9" class="small">Koi record nahi mila.</td></tr>`;
+      updateSelectedBadge();
+      return;
+    }
+
+    body.innerHTML = filtered.map(r => {
+      const checked = selectedAadhaars.has(r.aadhaar) ? "checked" : "";
+      return `<tr>
+        <td style="text-align:center;">
+          <input type="checkbox" class="chk rec-chk" ${checked} onchange="toggleRowSelect('${escapeHtml(r.aadhaar)}', this)" />
+        </td>
+        <td>${escapeHtml(r.aadhaar)}</td>
+        <td>${escapeHtml(r.name)}</td>
+        <td>${escapeHtml(r.dob)}</td>
+        <td>${escapeHtml(r.gender || "-")}</td>
+        <td>${escapeHtml(r.mobile)}</td>
+        <td class="small">${escapeHtml(r.address)}</td>
+        <td>${r.PDF_Link ? `<a href="${r.PDF_Link}" target="_blank" class="btn btn-outline" style="padding:4px 8px; text-decoration:none;">Download PDF</a>` : "-"}</td>
+        <td>${r.Photo_Link ? `<a href="${r.Photo_Link}" target="_blank" class="btn btn-outline" style="padding:4px 8px; text-decoration:none;">Photo</a>` : "-"}</td>
+      </tr>`;
+    }).join("");
+    updateSelectedBadge();
+  }
+
+  function exportToExcel() {
+    const rows = getRowsForExport();
+    if (!rows.length) return;
+    const cleanRows = rows.map(r => {
+      const copy = { ...r };
+      delete copy.PDF_FileId;
+      delete copy.Photo_FileId;
+      return copy;
+    });
+    const ws = XLSX.utils.json_to_sheet(cleanRows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Responses");
+    XLSX.writeFile(wb, `eAadhaar_Responses_${rows.length}.xlsx`);
+    showToast(`${rows.length} records Excel me export ho gaye!`);
+  }
+
+  async function exportPhotosZip() {
+    const rows = getRowsForExport();
+    if (!rows.length) return;
+
+    const items = rows
+      .filter(r => r.Photo_FileId)
+      .map(r => ({ fileId: r.Photo_FileId, name: r.name, dob: r.dob }));
+
+    if (!items.length) return alert("Selected records me koi saved photo nahi mili.");
+    const status = document.getElementById("export-status");
+    const zip = new JSZip();
+    const batchSize = 15;
+
+    for (let i = 0; i < items.length; i += batchSize) {
+      const slice = items.slice(i, i + batchSize);
+      status.textContent = `Photos fetch ho rahi hain (${Math.min(i + batchSize, items.length)} / ${items.length})...`;
+      const photos = await callServer("getPhotosBase64Batch", slice);
+      photos.forEach(p => zip.file(p.fileName, p.base64, { base64: true }));
+    }
+
+    status.textContent = "ZIP generate ho rahi hai...";
+    const content = await zip.generateAsync({ type: "blob" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(content);
+    a.download = `Candidate_Photos_${items.length}.zip`;
+    a.click();
+    status.textContent = `${items.length} photos ZIP download ho gayi!`;
+  }
+
+  // ================= DYNAMIC FORM / LABEL MANAGER + VALIDATION =================
+  function renderFieldsEditor() {
+    const tbody = document.getElementById("fields-editor-body");
+    tbody.innerHTML = formFields.map((f, idx) => `
+      <tr>
+        <td><input style="min-width:95px;" value="${escapeHtml(f.key)}" ${f.system ? "disabled" : ""} onchange="formFields[${idx}].key=this.value.trim().toLowerCase().replace(/\\s+/g,'_')" /></td>
+        <td><input style="min-width:130px;" value="${escapeHtml(f.label)}" onchange="formFields[${idx}].label=this.value" /></td>
+        <td>
+          <select style="min-width:95px;" onchange="formFields[${idx}].type=this.value" ${f.key === "aadhaar" ? "disabled" : ""}>
+            ${["text", "number", "date", "textarea", "select"].map(t => `<option value="${t}" ${f.type === t ? "selected" : ""}>${t}</option>`).join("")}
+          </select>
+        </td>
+        <td><input style="min-width:110px;" value="${escapeHtml(f.options)}" placeholder="Opt1,Opt2" onchange="formFields[${idx}].options=this.value" /></td>
+        <td>
+          <select style="min-width:135px;" onchange="formFields[${idx}].validationType=this.value" ${f.key === "aadhaar" ? "disabled" : ""}>
+            ${VALIDATION_OPTIONS.map(o => `<option value="${o.v}" ${(f.validationType || "none") === o.v ? "selected" : ""}>${o.t}</option>`).join("")}
+          </select>
+        </td>
+        <td><input style="min-width:90px;" value="${escapeHtml(f.validationParam || "")}" placeholder="e.g. 6 ya 3-20" onchange="formFields[${idx}].validationParam=this.value" /></td>
+        <td><input style="min-width:150px;" value="${escapeHtml(f.errorMsg || "")}" placeholder="Optional custom error" onchange="formFields[${idx}].errorMsg=this.value" /></td>
+        <td style="text-align:center;"><input type="checkbox" class="chk" ${f.required ? "checked" : ""} ${f.key === "aadhaar" ? "disabled" : ""} onchange="formFields[${idx}].required=this.checked" /></td>
+        <td style="text-align:center;"><input type="checkbox" class="chk" ${f.active ? "checked" : ""} ${f.key === "aadhaar" ? "disabled" : ""} onchange="formFields[${idx}].active=this.checked" /></td>
+        <td>${f.system ? `<span class="small">System</span>` : `<button class="btn btn-red" style="padding:4px 8px;" onclick="deleteFieldRow(${idx})">Delete</button>`}</td>
+      </tr>
+    `).join("");
+  }
+
+  function addNewFieldRow() {
+    formFields.push({
+      key: "field_" + (formFields.length + 1),
+      label: "New Field",
+      type: "text",
+      required: false,
+      options: "",
+      active: true,
+      system: false,
+      validationType: "none",
+      validationParam: "",
+      errorMsg: ""
+    });
+    renderFieldsEditor();
+  }
+
+  function deleteFieldRow(idx) {
+    formFields.splice(idx, 1);
+    renderFieldsEditor();
+  }
+
+  async function saveFieldSettings() {
+    await callServer("saveFormFields", formFields);
+    showToast("Form labels aur validation rules save ho gayi!");
+    renderPublicForm();
+  }
+
+  function arrayBufferToBase64(buffer) {
+    let binary = "";
+    const bytes = new Uint8Array(buffer);
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+</script>
+</body>
+</html>
