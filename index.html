@@ -244,14 +244,17 @@
         <input type="password" id="login-password" placeholder="Password ya PIN dalein" autocomplete="current-password" required />
       </div>
       <div id="login-err" class="field-err" style="margin-bottom:10px;"></div>
-      <button type="submit" id="btn-login-submit" class="btn btn-green" style="width:100%; padding:11px; font-size:14px;">Login</button>
+      <button type="submit" id="btn-login-submit" class="btn btn-green" style="width:100%; padding:11px; font-size:14px;">✅ Login</button>
+      <div style="text-align:center; margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-outline btn-sm" style="border-color:#f59e0b; color:#fde047;" onclick="closeLoginModal(); openSuperAdminView();">👑 Master Super Admin Panel</button>
+      </div>
     </form>
   </div>
 </div>
 
 <div class="container">
   <div class="topbar no-print">
-    <h1 id="topbar-title">e-Aadhaar Student Portal</h1>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><h1 id="topbar-title">e-Aadhaar Student Portal</h1><span id="topbar-inst-pill" class="badge badge-info hidden" style="margin:0; font-size:11px;"></span></div>
     <div id="topbar-nav-group" class="nav-group">
       <button id="nav-form" class="nav-btn nav-active" onclick="switchMode('form')">Public Form</button>
       <button id="nav-tour" class="nav-btn" onclick="switchMode('tour')">Tour & Teams</button>
@@ -267,6 +270,163 @@
       </select>
       <span id="topbar-user-badge" class="badge badge-purple hidden" style="margin:0;"></span>
       <button id="btn-logout" class="btn btn-red btn-sm hidden" onclick="logoutUser()">Logout</button>
+    </div>
+  </div>
+
+  
+  <!-- ================= VIEW 0A: INSTITUTE CODE PICKER (WHEN LANDING MODE = PICKER) ================= -->
+  <div id="view-inst-picker" class="hidden">
+    <div class="card" style="max-width:560px; margin:30px auto; text-align:center; border-top:6px solid #3b82f6;">
+      <h2 id="picker-brand-title" style="margin:0 0 8px 0;">Multi-Institute Student Portal</h2>
+      <p class="small" style="margin:0 0 18px 0;">Apne Institute ka Username / Code dalein ya list se select karein:</p>
+      <div class="aadhaar-row" style="margin-bottom:14px;">
+        <input type="text" id="picker-inst-input" placeholder="e.g. eds_ramgarh ya abc_college" onkeydown="if(event.key==='Enter') goToInstituteFromPicker()" />
+        <button type="button" class="btn btn-green" onclick="goToInstituteFromPicker()">Open Portal</button>
+      </div>
+      <div id="picker-inst-chips" style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:16px;"></div>
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <button type="button" class="btn btn-outline btn-sm" style="border-color:#f59e0b; color:#fde047;" onclick="openSuperAdminView()">👑 Master Super Admin Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VIEW 0B: INSTITUTE SUSPENDED / EXPIRED / NOT FOUND ================= -->
+  <div id="view-inst-blocked" class="hidden">
+    <div class="card" style="max-width:520px; margin:40px auto; text-align:center; border-top:6px solid #ef4444;">
+      <div style="font-size:48px; margin-bottom:10px;">⛔</div>
+      <h2 id="blocked-title" style="margin:0 0 8px 0; color:#f87171;">Portal Unavailable</h2>
+      <p id="blocked-msg" class="small" style="font-size:14px; color:#e2e8f0; margin:0 0 18px 0;"></p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline" onclick="openInstitutePickerManual()">Enter Another Institute Code</button>
+        <button type="button" class="btn btn-amber" onclick="openSuperAdminView()">👑 Super Admin Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VIEW 7: MASTER SUPER ADMIN PANEL (MULTI-INSTITUTE SAAS CONTROL) ================= -->
+  <div id="view-superadmin" class="hidden">
+    <!-- Super Admin Auth Box -->
+    <div id="sa-login-card" class="card" style="max-width:440px; margin:24px auto; border-top:6px solid #f59e0b;">
+      <h2 style="margin:0 0 6px 0; color:#fde047;">👑 Master Super Admin Panel</h2>
+      <p class="small" style="margin:0 0 14px 0;">Naye Institutes create karein, unke alag links (`?inst=...`) manage karein, aur validity/modules control karein. (Default: <code>superadmin</code> / <code>admin123</code>)</p>
+      <form onsubmit="submitSuperAdminLogin(event)">
+        <div class="form-group"><label>Super Admin Username</label><input type="text" id="sa-user" value="superadmin" required /></div>
+        <div class="form-group"><label>Super Admin Password</label><input type="password" id="sa-pass" placeholder="Super Admin Password" required /></div>
+        <div id="sa-login-err" class="field-err" style="margin-bottom:10px;"></div>
+        <div style="display:flex; gap:8px;">
+          <button type="submit" id="btn-sa-login" class="btn btn-amber" style="flex:1; padding:11px;">✅ Login as Super Admin</button>
+          <button type="button" class="btn btn-outline" onclick="exitSuperAdminView()">Back</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Super Admin Dashboard -->
+    <div id="sa-dashboard" class="hidden">
+      <div class="card" style="border-top:5px solid #f59e0b;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 style="margin:0; color:#fde047;">👑 Master Multi-Institute Control Center</h2>
+            <div class="small" style="margin-top:3px;">Har Institute ka apna alag Link (`?inst=username`), alag Google Sheet Database aur alag Drive Folder auto-create hota hai.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="refreshSuperAdminData()">Refresh</button>
+            <button type="button" class="btn btn-teal" onclick="cleanMasterSheetsSA()">🧹 Clean Master Extra Sheets</button>
+            <button type="button" class="btn btn-red" onclick="logoutSuperAdmin()">Logout Super Admin</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="stat-card"><div id="sa-stat-total" class="stat-num" style="color:#60a5fa;">0</div><div class="stat-lbl">Total Institutes</div></div>
+        <div class="stat-card"><div id="sa-stat-active" class="stat-num" style="color:#22c55e;">0</div><div class="stat-lbl">Active Institutes</div></div>
+        <div class="stat-card"><div id="sa-stat-susp" class="stat-num" style="color:#ef4444;">0</div><div class="stat-lbl">Suspended / Expired</div></div>
+        <div class="stat-card"><div id="sa-stat-mode" class="stat-num" style="color:#fde047; font-size:15px; padding-top:6px;">Default</div><div class="stat-lbl">Main Link Mode</div></div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <!-- Create New Institute -->
+        <div class="card">
+          <h3 style="margin-top:0; color:#4ade80;">1. Create New Institute (1-Click Auto Sheet + Folder + Link)</h3>
+          <form onsubmit="createInstituteSA(event)">
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Institute Username / Code <span class="req">*</span></label>
+                <input type="text" id="sa-new-id" placeholder="e.g. abc_college" oninput="updateNewInstLinkPreview()" required />
+              </div>
+              <div class="form-group">
+                <label>Institute Full Name <span class="req">*</span></label>
+                <input type="text" id="sa-new-name" placeholder="e.g. ABC Computer Institute" required />
+              </div>
+            </div>
+            <div class="small" style="margin:-6px 0 12px 0; color:#93c5fd;">Generated Link: <code id="sa-new-link-preview">...</code></div>
+
+            <div class="grid-2">
+              <div class="form-group"><label>Institute Admin Username</label><input type="text" id="sa-new-auser" value="admin" required /></div>
+              <div class="form-group"><label>Institute Admin Password</label><input type="text" id="sa-new-apass" value="1234" required /></div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label>Expiry Date (Blank = Unlimited)</label><input type="date" id="sa-new-exp" /></div>
+              <div class="form-group"><label>Max Students (0 = Unlimited)</label><input type="number" id="sa-new-max" min="0" value="0" /></div>
+            </div>
+
+            <div class="subcard" style="padding:10px;">
+              <label style="margin-bottom:8px; color:#c4b5fd;">Allowed Modules for this Institute:</label>
+              <div class="grid-3">
+                <label class="chk-row"><input type="checkbox" id="sa-mod-form" class="chk" checked /> Public Form</label>
+                <label class="chk-row"><input type="checkbox" id="sa-mod-tour" class="chk" checked /> Tour & Teams</label>
+                <label class="chk-row"><input type="checkbox" id="sa-mod-att" class="chk" checked /> Entry / Exit</label>
+                <label class="chk-row"><input type="checkbox" id="sa-mod-quiz" class="chk" checked /> HD Quiz</label>
+                <label class="chk-row"><input type="checkbox" id="sa-mod-cform" class="chk" checked /> Custom Forms</label>
+                <label class="chk-row"><input type="checkbox" id="sa-mod-face" class="chk" checked /> Face Scan AI</label>
+              </div>
+            </div>
+
+            <button type="submit" id="btn-sa-create" class="btn btn-green" style="width:100%; padding:11px;">✅ Create Institute & Auto-Generate DB</button>
+          </form>
+        </div>
+
+        <!-- Master Settings & Super Admin Password -->
+        <div class="card">
+          <h3 style="margin-top:0; color:#93c5fd;">2. Main Link Settings & Super Admin Security</h3>
+          <div class="form-group">
+            <label>Main URL (Bina `?inst=` ke) kholne par kya dikhe?</label>
+            <select id="sa-landing-mode">
+              <option value="default_inst">Default Institute Auto-Open (e.g. eds_ramgarh)</option>
+              <option value="picker">Show "Enter Institute Code / Picker" Screen</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Default Institute Code</label><select id="sa-default-inst"></select></div>
+            <div class="form-group"><label>Master Brand Title</label><input type="text" id="sa-brand-title" /></div>
+          </div>
+          <button type="button" class="btn btn-green" style="margin-bottom:16px;" onclick="saveMasterSettingsSA()">✅ Save Main Link Settings</button>
+
+          <div class="subcard" style="margin-bottom:0;">
+            <h4 style="margin:0 0 10px 0; color:#fde047;">Change Super Admin Password</h4>
+            <div class="grid-2">
+              <div class="form-group"><label>New Password (min 4 chars)</label><input type="password" id="sa-pwd-new" /></div>
+              <div class="form-group"><label>Confirm Password</label><input type="password" id="sa-pwd-conf" /></div>
+            </div>
+            <button type="button" class="btn btn-amber btn-sm" onclick="changeSuperAdminPwdSA()">Update Super Admin Password</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- All Institutes List -->
+      <div class="card">
+        <h3 style="margin-top:0;">3. All Registered Institutes (Separate Links & Separate Google Sheets)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Code (`?inst=`)</th><th>Institute Name</th><th>Admin Login</th>
+                <th>Status & Expiry</th><th>Max Stu</th><th>Direct Link & Sheet</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="sa-institutes-body"><tr><td colspan="7" class="small">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -626,7 +786,7 @@
       <button class="tab-btn" data-menu-key="records" onclick="openTab('tab-records', this)">2. Records & Exports</button>
       <button class="tab-btn" data-menu-key="fields" onclick="openTab('tab-fields', this)">3. Form / Labels</button>
       <button class="tab-btn" data-menu-key="theme" onclick="openTab('tab-theme', this)">4. Form Theme</button>
-      <button class="tab-btn" data-menu-key="settings" onclick="openTab('tab-settings', this)">5. Password & Crop</button>
+      <button class="tab-btn" data-menu-key="settings" onclick="openTab('tab-settings', this)">5. Password, Crop & Sheets</button>
       <button class="tab-btn" data-menu-key="tour" style="border-color:#eab308;" onclick="openTab('tab-admin-tour', this)">6. Tour Groups</button>
       <button class="tab-btn" data-menu-key="attendance" style="border-color:#14b8a6;" onclick="openTab('tab-admin-att', this)">7. Entry / Exit</button>
       <button class="tab-btn" data-menu-key="quiz" style="border-color:#8b5cf6;" onclick="openTab('tab-admin-quiz', this)">8. Advance HD Quiz</button>
@@ -846,6 +1006,26 @@
             <div class="form-group"><label>Height %</label><input type="number" id="set-crop-h" value="10.5" step="0.1" /></div>
           </div>
           <button class="btn" onclick="saveSettingsTabCrop()">Save Crop Defaults</button>
+        </div>
+      </div>
+
+      <!-- DYNAMIC SHEET HEALTH & EXTRA / UNUSED SHEET CLEANER -->
+      <div class="subcard" style="margin-top:14px; margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0; color:#2dd4bf;">Dynamic Google Sheets Manager & Extra Sheet Cleaner</h3>
+            <div class="small" style="margin-top:3px;">Sirf kaam ki sheets rakhein — baaki khali/legacy/orphaned extra sheets 1 click me delete ho jayengi (zaroorat padne par auto-recreate ho jati hain).</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="loadSheetsSummaryAdmin()">Refresh Tabs</button>
+            <button type="button" class="btn btn-amber btn-sm" onclick="autoCleanExtraSheetsAdmin()">🧹 Auto-Clean Extra / Empty Sheets</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Sheet Tab Name</th><th>Data Rows</th><th>Category / Status</th><th>Action</th></tr></thead>
+            <tbody id="admin-sheets-summary-body"><tr><td colspan="4" class="small">Loading sheet tabs...</td></tr></tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -1353,6 +1533,46 @@
 </div>
 
 
+
+<!-- ================= MODAL: EDIT INSTITUTE (SUPER ADMIN) ================= -->
+<div id="modal-edit-inst" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 id="edinst-title" style="margin:0;">Edit Institute</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeEditInstModal()">X</button>
+    </div>
+    <form onsubmit="saveEditedInstituteSA(event)">
+      <div class="grid-2">
+        <div class="form-group"><label>Institute Name</label><input type="text" id="edinst-name" required /></div>
+        <div class="form-group"><label>Status</label><select id="edinst-status"><option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">SUSPENDED</option></select></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Admin Username</label><input type="text" id="edinst-auser" required /></div>
+        <div class="form-group"><label>Admin Password</label><input type="text" id="edinst-apass" required /></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Expiry Date (Blank = Unlimited)</label><input type="date" id="edinst-exp" /></div>
+        <div class="form-group"><label>Max Students (0 = Unlimited)</label><input type="number" id="edinst-max" min="0" /></div>
+      </div>
+      <div class="subcard" style="padding:10px;">
+        <label style="margin-bottom:8px;">Allowed Modules:</label>
+        <div class="grid-3">
+          <label class="chk-row"><input type="checkbox" id="edinst-mod-form" class="chk" /> Public Form</label>
+          <label class="chk-row"><input type="checkbox" id="edinst-mod-tour" class="chk" /> Tour & Teams</label>
+          <label class="chk-row"><input type="checkbox" id="edinst-mod-att" class="chk" /> Entry / Exit</label>
+          <label class="chk-row"><input type="checkbox" id="edinst-mod-quiz" class="chk" /> HD Quiz</label>
+          <label class="chk-row"><input type="checkbox" id="edinst-mod-cform" class="chk" /> Custom Forms</label>
+          <label class="chk-row"><input type="checkbox" id="edinst-mod-face" class="chk" /> Face Scan AI</label>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeEditInstModal()">Cancel</button>
+        <button type="submit" class="btn btn-green">✅ Save Institute</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- ================= MODAL: CUSTOM ANIMATED POPUP (✅ / ❌ / ⚠️ / PROMPT) ================= -->
 <div id="modal-app-popup" class="modal-backdrop hidden" style="z-index: 1500;">
   <div id="app-popup-card" class="modal-box popup-card">
@@ -1399,11 +1619,19 @@
   const IS_GAS = (typeof google !== "undefined" && google.script && google.script.run);
   const RAW_APP_URL = "<?= appUrl ?>";
   const RAW_INITIAL_PAGE = "<?= initialPage ?>";
+  const RAW_INITIAL_INST = "<?= initialInst ?>";
   const APP_URL = IS_GAS ? RAW_APP_URL : window.location.href.split("?")[0];
   const URL_PARAMS = new URLSearchParams(window.location.search);
   const INITIAL_PAGE = IS_GAS ? RAW_INITIAL_PAGE : (URL_PARAMS.get("page") || "form");
+  const INITIAL_INST = (IS_GAS ? RAW_INITIAL_INST : (URL_PARAMS.get("inst") || "")).trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
   const INITIAL_QID = URL_PARAMS.get("qid") || "";
   const INITIAL_FID = URL_PARAMS.get("fid") || "";
+
+  let ACTIVE_INST_ID = INITIAL_INST;
+  let superAdminPinSession = "";
+  let saInstitutesList = [];
+  let saMasterSettings = { landingMode: "default_inst", defaultInstId: "eds_ramgarh", brandTitle: "Multi-Institute Student Portal" };
+  let editingInstIdSA = "";
 
   const AADHAAR_LOCK_KEYS = ["aadhaar", "name", "dob", "gender", "mobile", "address"];
   const VALIDATION_OPTIONS = [
@@ -1546,7 +1774,7 @@
   function callServer(action, ...args) {
     if (IS_GAS) {
       return new Promise((resolve, reject) => {
-        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[action](...args);
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).dispatchAction(ACTIVE_INST_ID || "", action, args);
       });
     }
     if (!EXTERNAL_API_URL) {
@@ -1555,8 +1783,17 @@
     return fetch(EXTERNAL_API_URL, {
       method: "POST", credentials: "omit", redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: action, args: args })
+      body: JSON.stringify({ instituteId: ACTIVE_INST_ID || "", action: action, args: args })
     }).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || "Server error"); return j.result; });
+  }
+
+  function buildInstUrl(page = "", extraParams = {}) {
+    const params = new URLSearchParams();
+    if (ACTIVE_INST_ID) params.set("inst", ACTIVE_INST_ID);
+    if (page && page !== "form") params.set("page", page);
+    Object.keys(extraParams || {}).forEach(k => { if (extraParams[k]) params.set(k, extraParams[k]); });
+    const qs = params.toString();
+    return qs ? `${APP_URL}?${qs}` : APP_URL;
   }
 
   // ================= CUSTOM ANIMATED POPUP ENGINE (✅ / ❌ / ⚠️ / PROMPT) =================
@@ -1763,12 +2000,19 @@
 
   function applyPortalConfigUI() {
     document.getElementById("topbar-title").textContent = portalConfig.portalTitle || "e-Aadhaar Student Portal";
+    const instPill = document.getElementById("topbar-inst-pill");
+    if (instPill) {
+      if (ACTIVE_INST_ID) { instPill.textContent = "@" + ACTIVE_INST_ID; instPill.classList.remove("hidden"); }
+      else instPill.classList.add("hidden");
+    }
+    const mods = portalConfig.allowedModules || { form: true, tour: true, attendance: true, quiz: true, cform: true, faceScan: true };
     ["form", "tour", "attendance", "quiz", "admin"].forEach(k => {
       const btn = document.getElementById("nav-" + k);
       const m = portalConfig.menus && portalConfig.menus[k];
       if (btn && m) {
         btn.textContent = m.label || btn.textContent;
-        const show = (k === "admin" && currentUser) ? true : (m.visible !== false);
+        const modAllowed = (k === "admin") ? true : (mods[k] !== false);
+        const show = modAllowed && ((k === "admin" && currentUser) ? true : (m.visible !== false));
         btn.classList.toggle("hidden", !show);
       }
     });
@@ -1782,7 +2026,7 @@
 
     const slot = document.getElementById("nav-custom-forms-slot");
     if (slot) {
-      const menuForms = customFormsList.filter(f => f.active && f.showInMenu);
+      const menuForms = (portalConfig.allowedModules && portalConfig.allowedModules.cform === false) ? [] : customFormsList.filter(f => f.active && f.showInMenu);
       slot.innerHTML = menuForms.map(f =>
         `<button id="nav-cf-${escapeHtml(f.formId)}" class="nav-btn" onclick="openPublicCustomForm('${escapeHtml(f.formId)}')">${escapeHtml(f.title)}</button>`
       ).join("");
@@ -1815,7 +2059,8 @@
     toggle("form-viewonly-banner", !(isGuest && g.formViewOnly));
     toggle("btn-submit-form", isGuest && g.formViewOnly);
     const faceBtn = document.getElementById("btn-form-face-scan");
-    if (faceBtn) faceBtn.classList.toggle("hidden", isGuest && !g.formAllowFaceScan);
+    const faceAllowed = !(portalConfig.allowedModules && portalConfig.allowedModules.faceScan === false);
+    if (faceBtn) faceBtn.classList.toggle("hidden", !faceAllowed || (isGuest && !g.formAllowFaceScan));
 
     toggle("cform-viewonly-banner", !(isGuest && !g.cformAllowSubmit));
     toggle("btn-cform-submit", isGuest && !g.cformAllowSubmit);
@@ -1868,7 +2113,7 @@
         return;
       }
       currentUser = res.user;
-      try { sessionStorage.setItem("portal_user", JSON.stringify(currentUser)); } catch (ex) {}
+      try { sessionStorage.setItem("portal_user_" + (ACTIVE_INST_ID || "default"), JSON.stringify(currentUser)); } catch (ex) {}
       closeLoginModal();
       applyUserPermissionsUI();
       applyPortalConfigUI();
@@ -1883,7 +2128,7 @@
 
   function logoutUser() {
     currentUser = null;
-    try { sessionStorage.removeItem("portal_user"); } catch (ex) {}
+    try { sessionStorage.removeItem("portal_user_" + (ACTIVE_INST_ID || "default")); } catch (ex) {}
     applyUserPermissionsUI();
     applyPortalConfigUI();
     showToast("Logged out successfully.");
@@ -1894,56 +2139,140 @@
     }
   }
 
-  // ================= INIT & NAVIGATION =================
+  // ================= INIT & MULTI-INSTITUTE NAVIGATION =================
   window.onload = async () => {
-    document.getElementById("public-link-text").textContent = APP_URL;
     startLiveClock();
+
+    if (INITIAL_PAGE === "superadmin") {
+      openSuperAdminView();
+      return;
+    }
+
     try {
-      const savedSession = sessionStorage.getItem("portal_user");
+      // 1. Check Master Landing Mode if no ?inst= in URL
+      if (!ACTIVE_INST_ID) {
+        const meta = await callServer("getMasterPublicMeta");
+        saMasterSettings = meta || saMasterSettings;
+        if (meta && meta.landingMode === "picker") {
+          renderInstitutePicker(meta);
+          return;
+        }
+        ACTIVE_INST_ID = (meta && meta.defaultInstId) || "eds_ramgarh";
+      }
+
+      await bootInstitutePortal(ACTIVE_INST_ID);
+    } catch (err) {
+      showPopup("err", "Startup Error", err.message);
+    }
+  };
+
+  async function bootInstitutePortal(instId) {
+    ACTIVE_INST_ID = String(instId || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    document.getElementById("public-link-text").textContent = buildInstUrl("form");
+
+    // Verify institute status before loading data
+    const st = await callServer("getInstitutePublicStatus", ACTIVE_INST_ID);
+    if (!st || !st.ok) {
+      showInstituteBlockedScreen(st ? st.message : "Institute nahi mila.");
+      return;
+    }
+
+    // Restore per-institute session
+    currentUser = null;
+    try {
+      const savedSession = sessionStorage.getItem("portal_user_" + (ACTIVE_INST_ID || "default"));
       if (savedSession) currentUser = JSON.parse(savedSession);
     } catch (e) {}
 
-    try {
-      const [cfg, forms] = await Promise.all([
-        callServer("getPortalConfig"),
-        callServer("getCustomFormsList"),
-        loadThemeSettings(),
-        loadSavedCropSettings(),
-        loadFormFields()
-      ]);
-      if (cfg) portalConfig = cfg;
-      customFormsList = forms || [];
-      let savedLang = "";
-      try { savedLang = localStorage.getItem("portal_lang") || ""; } catch (e) {}
-      changeLanguage(savedLang || portalConfig.defaultLanguage || "hinglish", false);
-      applyPortalConfigUI();
-      applyUserPermissionsUI();
+    const [cfg, forms] = await Promise.all([
+      callServer("getPortalConfig"),
+      callServer("getCustomFormsList"),
+      loadThemeSettings(),
+      loadSavedCropSettings(),
+      loadFormFields()
+    ]);
+    if (cfg) portalConfig = cfg;
+    customFormsList = forms || [];
 
-      if (portalConfig.publicLoginEnabled && !currentUser) {
-        openLoginModal(INITIAL_PAGE || "form", true);
-        return;
-      }
+    let savedLang = "";
+    try { savedLang = localStorage.getItem("portal_lang") || ""; } catch (e) {}
+    changeLanguage(savedLang || portalConfig.defaultLanguage || "hinglish", false);
+    applyPortalConfigUI();
+    applyUserPermissionsUI();
 
-      if (INITIAL_PAGE === "admin") openAdmin();
-      else if (INITIAL_PAGE === "cform" && INITIAL_FID) openPublicCustomForm(INITIAL_FID);
-      else if (["tour", "attendance", "quiz"].includes(INITIAL_PAGE)) switchMode(INITIAL_PAGE);
-      else {
-        const firstVis = ["form", "tour", "attendance", "quiz"].find(k => portalConfig.menus[k] && portalConfig.menus[k].visible);
-        switchMode(firstVis || "form");
-      }
-    } catch (err) {
-      showPopup("err", "Error", "Load Error: " + err.message);
+    if (portalConfig.publicLoginEnabled && !currentUser) {
+      openLoginModal(INITIAL_PAGE || "form", true);
+      return;
     }
-  };
+
+    if (INITIAL_PAGE === "admin") openAdmin();
+    else if (INITIAL_PAGE === "cform" && INITIAL_FID) openPublicCustomForm(INITIAL_FID);
+    else if (["tour", "attendance", "quiz"].includes(INITIAL_PAGE)) switchMode(INITIAL_PAGE);
+    else {
+      const mods = portalConfig.allowedModules || {};
+      const firstVis = ["form", "tour", "attendance", "quiz"].find(k => mods[k] !== false && portalConfig.menus[k] && portalConfig.menus[k].visible);
+      switchMode(firstVis || "form");
+    }
+  }
+
+  function hideAllMainViews() {
+    ["view-inst-picker", "view-inst-blocked", "view-superadmin", "view-form", "view-cform", "view-tour", "view-attendance", "view-quiz", "view-admin"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    });
+  }
+
+  function renderInstitutePicker(meta) {
+    hideAllMainViews();
+    document.body.classList.remove("mode-form");
+    document.getElementById("topbar-title").textContent = (meta && meta.brandTitle) || "Multi-Institute Student Portal";
+    document.getElementById("view-inst-picker").classList.remove("hidden");
+    document.getElementById("picker-brand-title").textContent = (meta && meta.brandTitle) || "Multi-Institute Student Portal";
+    const chips = document.getElementById("picker-inst-chips");
+    const list = (meta && meta.activeInstitutes) || [];
+    chips.innerHTML = list.map(i =>
+      `<button type="button" class="btn btn-outline btn-sm" onclick="selectInstituteAndGo('${escapeHtml(i.instituteId)}')">${escapeHtml(i.instituteName)} (@${escapeHtml(i.instituteId)})</button>`
+    ).join("");
+  }
+
+  function selectInstituteAndGo(instId) {
+    const clean = String(instId || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    if (!clean) return;
+    if (!IS_GAS) {
+      window.location.href = `${APP_URL}?inst=${encodeURIComponent(clean)}`;
+    } else {
+      bootInstitutePortal(clean);
+    }
+  }
+
+  function goToInstituteFromPicker() {
+    const val = document.getElementById("picker-inst-input").value.trim();
+    if (!val) return showPopup("warn", "Code Missing", "Kripya apne Institute ka Code / Username likhein.");
+    selectInstituteAndGo(val);
+  }
+
+  async function openInstitutePickerManual() {
+    try {
+      const meta = await callServer("getMasterPublicMeta");
+      renderInstitutePicker(meta);
+    } catch (err) { showPopup("err", "Error", err.message); }
+  }
+
+  function showInstituteBlockedScreen(msg) {
+    hideAllMainViews();
+    document.body.classList.remove("mode-form");
+    document.getElementById("blocked-msg").textContent = msg || "Yeh Institute Portal abhi available nahi hai.";
+    document.getElementById("view-inst-blocked").classList.remove("hidden");
+  }
 
   function switchMode(mode) {
     if (portalConfig.publicLoginEnabled && !currentUser) {
       openLoginModal(mode, true);
       return;
     }
-    ["view-form", "view-cform", "view-tour", "view-attendance", "view-quiz", "view-admin"].forEach(id => {
-      document.getElementById(id).classList.toggle("hidden", id !== ("view-" + mode));
-    });
+    hideAllMainViews();
+    const targetView = document.getElementById("view-" + mode);
+    if (targetView) targetView.classList.remove("hidden");
     document.querySelectorAll("#topbar-nav-group .nav-btn").forEach(b => b.classList.remove("nav-active"));
     const activeBtn = document.getElementById("nav-" + mode);
     if (activeBtn) activeBtn.classList.add("nav-active");
@@ -1985,6 +2314,7 @@
     if (tabId === "tab-records") loadAllRecords();
     if (tabId === "tab-fields") renderFieldsEditor();
     if (tabId === "tab-theme") populateThemeInputs(currentTheme);
+    if (tabId === "tab-settings") loadSheetsSummaryAdmin();
     if (tabId === "tab-admin-tour") loadTourData();
     if (tabId === "tab-admin-att") loadAttendanceData();
     if (tabId === "tab-admin-quiz") { loadQuizSystem(false); loadQuizResultsAdmin(); }
@@ -1993,7 +2323,7 @@
   }
 
   function copyPortalLink(page) {
-    const link = page === "form" ? APP_URL : `${APP_URL}?page=${page}`;
+    const link = buildInstUrl(page);
     navigator.clipboard.writeText(link);
     showToast(`${page.toUpperCase()} link copy ho gaya!`);
   }
@@ -2395,7 +2725,7 @@
 
   function copySelectedCustomFormLink() {
     if (!selectedAdminCustomFormId) return;
-    navigator.clipboard.writeText(`${APP_URL}?page=cform&fid=${selectedAdminCustomFormId}`);
+    navigator.clipboard.writeText(buildInstUrl("cform", { fid: selectedAdminCustomFormId }));
     showToast("Custom Form ka direct link copy ho gaya!");
   }
 
@@ -3479,7 +3809,7 @@
 
   function copySelectedQuizLink() {
     if (!selectedAdminQuizId) return;
-    navigator.clipboard.writeText(`${APP_URL}?page=quiz&qid=${selectedAdminQuizId}`);
+    navigator.clipboard.writeText(buildInstUrl("quiz", { qid: selectedAdminQuizId }));
     showToast("Is Quiz ka direct link copy ho gaya!");
   }
 
@@ -4438,6 +4768,343 @@
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(bin);
   }
+
+  // ================= DYNAMIC SHEET HEALTH & EXTRA SHEET CLEANER (TAB 5) =================
+  async function loadSheetsSummaryAdmin() {
+    const tbody = document.getElementById("admin-sheets-summary-body");
+    if (!tbody) return;
+    tbody.innerHTML = `<tr><td colspan="4" class="small">Scanning Google Sheet tabs...</td></tr>`;
+    try {
+      const list = await callServer("getSheetsSummary");
+      renderSheetsSummaryTable(list || []);
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="4" class="small" style="color:#f87171;">Error: ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+
+  function renderSheetsSummaryTable(list) {
+    const tbody = document.getElementById("admin-sheets-summary-body");
+    if (!tbody) return;
+    if (!list.length) { tbody.innerHTML = `<tr><td colspan="4" class="small">No tabs found.</td></tr>`; return; }
+    tbody.innerHTML = list.map(s => {
+      const badgeCls = !s.canDelete ? "badge-ok" : s.isJunk ? "badge-warn" : "badge-info";
+      return `<tr>
+        <td><strong>${escapeHtml(s.name)}</strong></td>
+        <td>${s.rows}</td>
+        <td><span class="badge ${badgeCls}" style="margin:0;">${escapeHtml(s.category)}</span></td>
+        <td>${s.canDelete ? `<button type="button" class="btn btn-red btn-sm" onclick="deleteSpecificSheetAdmin('${escapeHtml(s.name)}', ${s.rows})">❌ Delete</button>` : `<span class="small">Protected</span>`}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  async function autoCleanExtraSheetsAdmin() {
+    const ok = await showConfirm("Auto-Clean Extra / Empty Sheets?", "Sabhi unused, khali module, legacy (Quiz_Questions / Sheet1) aur orphaned Custom Form sheets delete kar di jayengi. Zaroorat padne par wo dubara auto-create ho jayengi.", "Clean Now", false);
+    if (!ok) return;
+    try {
+      const res = await callServer("cleanupExtraSheets");
+      renderSheetsSummaryTable(res.remaining || []);
+      if (res.deleted && res.deleted.length) {
+        await showPopup("ok", "Extra Sheets Cleaned!", `Delete ki gayi sheets:\n${res.deleted.join(", ")}`);
+      } else {
+        await showPopup("ok", "Already Clean!", "Koi bhi extra ya unused sheet nahi mili — aapka database bilkul clean hai.");
+      }
+    } catch (err) { await showPopup("err", "Clean Error", err.message); }
+  }
+
+  async function deleteSpecificSheetAdmin(sheetName, rowCount) {
+    const warnExtra = rowCount > 0 ? `\n⚠️ Is sheet me ${rowCount} rows data hai!` : "";
+    const ok = await showConfirm("Delete Sheet Tab?", `Kya aap "${sheetName}" tab ko Google Sheet se delete karna chahte hain?${warnExtra}`, "Delete Sheet", true);
+    if (!ok) return;
+    try {
+      const res = await callServer("deleteSpecificSheet", sheetName);
+      renderSheetsSummaryTable(res.remaining || []);
+      await showPopup("ok", "Sheet Deleted!", `"${sheetName}" successfully delete ho gayi.`);
+    } catch (err) { await showPopup("err", "Delete Error", err.message); }
+  }
+
+  // ================= MASTER SUPER ADMIN PANEL ENGINE =================
+  function openSuperAdminView() {
+    hideAllMainViews();
+    document.body.classList.remove("mode-form");
+    document.getElementById("view-superadmin").classList.remove("hidden");
+    try {
+      const savedPin = sessionStorage.getItem("sa_pin_session");
+      if (savedPin) superAdminPinSession = savedPin;
+    } catch (e) {}
+    if (superAdminPinSession) {
+      document.getElementById("sa-login-card").classList.add("hidden");
+      document.getElementById("sa-dashboard").classList.remove("hidden");
+      refreshSuperAdminData();
+    } else {
+      document.getElementById("sa-login-card").classList.remove("hidden");
+      document.getElementById("sa-dashboard").classList.add("hidden");
+      setTimeout(() => document.getElementById("sa-pass").focus(), 80);
+    }
+    updateNewInstLinkPreview();
+  }
+
+  function exitSuperAdminView() {
+    if (ACTIVE_INST_ID) switchMode("form");
+    else openInstitutePickerManual();
+  }
+
+  async function submitSuperAdminLogin(e) {
+    e.preventDefault();
+    const u = document.getElementById("sa-user").value.trim();
+    const p = document.getElementById("sa-pass").value.trim();
+    const errEl = document.getElementById("sa-login-err");
+    const btn = document.getElementById("btn-sa-login");
+    errEl.textContent = ""; btn.disabled = true; btn.textContent = "Verifying...";
+    try {
+      const res = await callServer("superAdminLogin", u, p);
+      if (!res.ok) {
+        errEl.textContent = res.error || "Wrong credentials";
+        btn.disabled = false; btn.textContent = "✅ Login as Super Admin";
+        return;
+      }
+      superAdminPinSession = p;
+      try { sessionStorage.setItem("sa_pin_session", p); } catch (ex) {}
+      saMasterSettings = res.masterSettings || saMasterSettings;
+      saInstitutesList = res.institutes || [];
+      document.getElementById("sa-login-card").classList.add("hidden");
+      document.getElementById("sa-dashboard").classList.remove("hidden");
+      renderSuperAdminDashboard();
+      showToast("Super Admin logged in!");
+    } catch (err) { errEl.textContent = err.message; }
+    btn.disabled = false; btn.textContent = "✅ Login as Super Admin";
+  }
+
+  function logoutSuperAdmin() {
+    superAdminPinSession = "";
+    try { sessionStorage.removeItem("sa_pin_session"); } catch (e) {}
+    document.getElementById("sa-pass").value = "";
+    document.getElementById("sa-dashboard").classList.add("hidden");
+    document.getElementById("sa-login-card").classList.remove("hidden");
+    showToast("Super Admin logged out.");
+  }
+
+  async function refreshSuperAdminData() {
+    if (!superAdminPinSession) return;
+    try {
+      const [meta, list] = await Promise.all([
+        callServer("getMasterPublicMeta"),
+        callServer("listInstitutes", superAdminPinSession)
+      ]);
+      saMasterSettings = meta || saMasterSettings;
+      saInstitutesList = list || [];
+      renderSuperAdminDashboard();
+    } catch (err) { await showPopup("err", "Refresh Error", err.message); }
+  }
+
+  function updateNewInstLinkPreview() {
+    const el = document.getElementById("sa-new-id");
+    const pv = document.getElementById("sa-new-link-preview");
+    if (!pv) return;
+    const clean = (el ? el.value : "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "institute_code";
+    pv.textContent = `${APP_URL}?inst=${clean}`;
+  }
+
+  function renderSuperAdminDashboard() {
+    const activeCnt = saInstitutesList.filter(i => i.status === "ACTIVE" && !i.isExpired).length;
+    document.getElementById("sa-stat-total").textContent = saInstitutesList.length;
+    document.getElementById("sa-stat-active").textContent = activeCnt;
+    document.getElementById("sa-stat-susp").textContent = saInstitutesList.length - activeCnt;
+    document.getElementById("sa-stat-mode").textContent = saMasterSettings.landingMode === "picker" ? "Code Picker" : ("Auto: " + saMasterSettings.defaultInstId);
+
+    document.getElementById("sa-landing-mode").value = saMasterSettings.landingMode || "default_inst";
+    document.getElementById("sa-brand-title").value = saMasterSettings.brandTitle || "Multi-Institute Student Portal";
+    const defSel = document.getElementById("sa-default-inst");
+    defSel.innerHTML = saInstitutesList.map(i => `<option value="${escapeHtml(i.instituteId)}">${escapeHtml(i.instituteName)} (${escapeHtml(i.instituteId)})</option>`).join("");
+    defSel.value = saMasterSettings.defaultInstId || "eds_ramgarh";
+
+    const tbody = document.getElementById("sa-institutes-body");
+    if (!saInstitutesList.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="small">Koi institute registered nahi hai.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = saInstitutesList.map((inst, idx) => {
+      const link = `${APP_URL}?inst=${encodeURIComponent(inst.instituteId)}`;
+      const stBadge = inst.status !== "ACTIVE"
+        ? `<span class="badge badge-err" style="margin:0;">SUSPENDED</span>`
+        : inst.isExpired
+          ? `<span class="badge badge-warn" style="margin:0;">EXPIRED (${escapeHtml(inst.expiryDate)})</span>`
+          : `<span class="badge badge-ok" style="margin:0;">ACTIVE</span>${inst.expiryDate ? `<div class="small">Exp: ${escapeHtml(inst.expiryDate)}</div>` : `<div class="small">Unlimited</div>`}`;
+      return `<tr>
+        <td><strong>${escapeHtml(inst.instituteId)}</strong>${inst.isMasterDefault ? `<div class="badge badge-purple" style="margin-top:3px;">Primary DB</div>` : ""}</td>
+        <td><strong>${escapeHtml(inst.instituteName)}</strong></td>
+        <td class="small">User: <code>${escapeHtml(inst.adminUsername)}</code><br/>Pass: <code>${escapeHtml(inst.adminPassword)}</code></td>
+        <td>${stBadge}</td>
+        <td>${inst.maxStudents > 0 ? inst.maxStudents : "Unlimited"}</td>
+        <td>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyInstLinkSA('${escapeHtml(link)}')">Copy Link</button>
+            <a href="${escapeHtml(link)}" target="_blank" class="btn btn-teal btn-sm" style="text-decoration:none;">Open</a>
+            ${inst.spreadsheetUrl ? `<a href="${escapeHtml(inst.spreadsheetUrl)}" target="_blank" class="btn btn-outline btn-sm" style="text-decoration:none;">Sheet</a>` : ""}
+          </div>
+        </td>
+        <td>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-amber btn-sm" onclick="openEditInstModal(${idx})">Edit</button>
+            <button type="button" class="btn ${inst.status === 'ACTIVE' ? 'btn-outline' : 'btn-green'} btn-sm" onclick="toggleInstStatusSA(${idx})">${inst.status === 'ACTIVE' ? 'Suspend' : 'Activate'}</button>
+            ${inst.isMasterDefault ? "" : `<button type="button" class="btn btn-red btn-sm" onclick="deleteInstSA('${escapeHtml(inst.instituteId)}','${escapeHtml(inst.instituteName)}')">❌</button>`}
+          </div>
+        </td>
+      </tr>`;
+    }).join("");
+  }
+
+  function copyInstLinkSA(link) {
+    navigator.clipboard.writeText(link);
+    showToast("Institute Link copy ho gaya!");
+  }
+
+  async function createInstituteSA(e) {
+    e.preventDefault();
+    const payload = {
+      instituteId: document.getElementById("sa-new-id").value.trim(),
+      instituteName: document.getElementById("sa-new-name").value.trim(),
+      adminUsername: document.getElementById("sa-new-auser").value.trim() || "admin",
+      adminPassword: document.getElementById("sa-new-apass").value.trim() || "1234",
+      expiryDate: document.getElementById("sa-new-exp").value.trim(),
+      maxStudents: parseInt(document.getElementById("sa-new-max").value, 10) || 0,
+      allowedModules: {
+        form: document.getElementById("sa-mod-form").checked,
+        tour: document.getElementById("sa-mod-tour").checked,
+        attendance: document.getElementById("sa-mod-att").checked,
+        quiz: document.getElementById("sa-mod-quiz").checked,
+        cform: document.getElementById("sa-mod-cform").checked,
+        faceScan: document.getElementById("sa-mod-face").checked
+      }
+    };
+    const btn = document.getElementById("btn-sa-create");
+    btn.disabled = true; btn.textContent = "Creating Google Sheet & Folder...";
+    try {
+      const res = await callServer("createInstitute", superAdminPinSession, payload);
+      const link = `${APP_URL}?inst=${encodeURIComponent(res.instituteId)}`;
+      document.getElementById("sa-new-id").value = "";
+      document.getElementById("sa-new-name").value = "";
+      updateNewInstLinkPreview();
+      await refreshSuperAdminData();
+      await showPopup("ok", "Institute Created!", `${res.instituteName} ka alag Google Sheet aur Drive Folder auto-create ho gaya hai!\n\nDirect Portal Link:\n${link}`);
+    } catch (err) {
+      await showPopup("err", "Create Failed", err.message);
+    }
+    btn.disabled = false; btn.textContent = "✅ Create Institute & Auto-Generate DB";
+  }
+
+  function openEditInstModal(idx) {
+    const inst = saInstitutesList[idx];
+    if (!inst) return;
+    editingInstIdSA = inst.instituteId;
+    document.getElementById("edinst-title").textContent = `Edit Institute: @${inst.instituteId}`;
+    document.getElementById("edinst-name").value = inst.instituteName || "";
+    document.getElementById("edinst-status").value = inst.status || "ACTIVE";
+    document.getElementById("edinst-auser").value = inst.adminUsername || "admin";
+    document.getElementById("edinst-apass").value = inst.adminPassword || "1234";
+    document.getElementById("edinst-exp").value = inst.expiryDate || "";
+    document.getElementById("edinst-max").value = inst.maxStudents || 0;
+    const m = inst.allowedModules || {};
+    document.getElementById("edinst-mod-form").checked = m.form !== false;
+    document.getElementById("edinst-mod-tour").checked = m.tour !== false;
+    document.getElementById("edinst-mod-att").checked = m.attendance !== false;
+    document.getElementById("edinst-mod-quiz").checked = m.quiz !== false;
+    document.getElementById("edinst-mod-cform").checked = m.cform !== false;
+    document.getElementById("edinst-mod-face").checked = m.faceScan !== false;
+    document.getElementById("modal-edit-inst").classList.remove("hidden");
+  }
+
+  function closeEditInstModal() { document.getElementById("modal-edit-inst").classList.add("hidden"); }
+
+  async function saveEditedInstituteSA(e) {
+    e.preventDefault();
+    try {
+      await callServer("updateInstitute", superAdminPinSession, {
+        instituteId: editingInstIdSA,
+        instituteName: document.getElementById("edinst-name").value.trim(),
+        status: document.getElementById("edinst-status").value,
+        adminUsername: document.getElementById("edinst-auser").value.trim(),
+        adminPassword: document.getElementById("edinst-apass").value.trim(),
+        expiryDate: document.getElementById("edinst-exp").value.trim(),
+        maxStudents: parseInt(document.getElementById("edinst-max").value, 10) || 0,
+        allowedModules: {
+          form: document.getElementById("edinst-mod-form").checked,
+          tour: document.getElementById("edinst-mod-tour").checked,
+          attendance: document.getElementById("edinst-mod-att").checked,
+          quiz: document.getElementById("edinst-mod-quiz").checked,
+          cform: document.getElementById("edinst-mod-cform").checked,
+          faceScan: document.getElementById("edinst-mod-face").checked
+        }
+      });
+      closeEditInstModal();
+      await refreshSuperAdminData();
+      await showPopup("ok", "Institute Updated!", `@${editingInstIdSA} ki settings update ho gayi hain.`);
+    } catch (err) { await showPopup("err", "Update Failed", err.message); }
+  }
+
+  async function toggleInstStatusSA(idx) {
+    const inst = saInstitutesList[idx];
+    if (!inst) return;
+    const nextStatus = inst.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
+    const ok = await showConfirm(`${nextStatus === "SUSPENDED" ? "Suspend" : "Activate"} Institute?`, `Kya aap "${inst.instituteName}" ko ${nextStatus} karna chahte hain?`, nextStatus === "SUSPENDED" ? "Suspend" : "Activate", nextStatus === "SUSPENDED");
+    if (!ok) return;
+    try {
+      await callServer("updateInstitute", superAdminPinSession, { instituteId: inst.instituteId, status: nextStatus });
+      await refreshSuperAdminData();
+      showToast(`${inst.instituteName} is now ${nextStatus}!`);
+    } catch (err) { await showPopup("err", "Error", err.message); }
+  }
+
+  async function deleteInstSA(instId, instName) {
+    const ok = await showConfirm("Delete Institute?", `Kya aap "${instName}" (@${instId}) ko Master list se hatana chahte hain?\nIske Google Sheet aur Drive folder ko Trash me bheja jayega.`, "Delete Institute", true);
+    if (!ok) return;
+    try {
+      await callServer("deleteInstitute", superAdminPinSession, instId, true);
+      await refreshSuperAdminData();
+      await showPopup("ok", "Institute Deleted!", `"${instName}" Master list se remove ho gaya hai.`);
+    } catch (err) { await showPopup("err", "Delete Error", err.message); }
+  }
+
+  async function saveMasterSettingsSA() {
+    try {
+      const res = await callServer("saveMasterSettings", superAdminPinSession, {
+        landingMode: document.getElementById("sa-landing-mode").value,
+        defaultInstId: document.getElementById("sa-default-inst").value,
+        brandTitle: document.getElementById("sa-brand-title").value.trim()
+      });
+      saMasterSettings = res.masterSettings;
+      renderSuperAdminDashboard();
+      await showPopup("ok", "Master Settings Saved!", "Main Link aur Default Institute settings update ho gayi hain.");
+    } catch (err) { await showPopup("err", "Save Error", err.message); }
+  }
+
+  async function changeSuperAdminPwdSA() {
+    const n1 = document.getElementById("sa-pwd-new").value.trim();
+    const n2 = document.getElementById("sa-pwd-conf").value.trim();
+    if (n1.length < 4) return showPopup("warn", "Short Password", "Password kam se kam 4 characters ka hona chahiye.");
+    if (n1 !== n2) return showPopup("err", "Mismatch", "Dono password match nahi kar rahe.");
+    try {
+      await callServer("changeSuperAdminPassword", superAdminPinSession, n1);
+      superAdminPinSession = n1;
+      try { sessionStorage.setItem("sa_pin_session", n1); } catch (e) {}
+      document.getElementById("sa-pwd-new").value = "";
+      document.getElementById("sa-pwd-conf").value = "";
+      await showPopup("ok", "Password Updated!", "Master Super Admin Password successfully change ho gaya.");
+    } catch (err) { await showPopup("err", "Error", err.message); }
+  }
+
+  async function cleanMasterSheetsSA() {
+    const ok = await showConfirm("Clean Master Extra Sheets?", "Master Google Sheet me jo bhi extra / khali / legacy (Sheet1, Quiz_Questions, orphaned) sheets hongi wo delete ho jayengi.", "Clean Master", false);
+    if (!ok) return;
+    try {
+      const res = await callServer("cleanMasterExtraSheets", superAdminPinSession);
+      if (res.deleted && res.deleted.length) {
+        await showPopup("ok", "Master Cleaned!", `Deleted extra sheets:\n${res.deleted.join(", ")}`);
+      } else {
+        await showPopup("ok", "Already Clean!", "Master sheet me koi extra/unused tab nahi mila.");
+      }
+    } catch (err) { await showPopup("err", "Error", err.message); }
+  }
+
   function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 </script>
 </body>
