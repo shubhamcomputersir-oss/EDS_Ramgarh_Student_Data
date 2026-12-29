@@ -296,6 +296,69 @@
     @media (max-width: 720px) { .idcards-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 480px) { .idcards-grid { grid-template-columns: 1fr; } }
 
+    
+    /* Admin Left Sidebar + Expandable Sub-Menus */
+    .admin-shell { display: grid; grid-template-columns: 262px 1fr; gap: 16px; align-items: start; }
+    .admin-sidebar {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto;
+    }
+    .sb-profile {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 11px; margin-bottom: 12px;
+    }
+    .sb-group { margin-bottom: 6px; border: 1px solid transparent; border-radius: 8px; overflow: hidden; }
+    .sb-group.open { border-color: rgba(59, 130, 246, 0.4); background: rgba(15, 23, 42, 0.55); }
+    .sb-main-btn {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      background: #0f172a; color: #cbd5e1; border: 1px solid var(--border);
+      padding: 9px 11px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12.5px; text-align: left;
+      transition: all 0.15s ease;
+    }
+    .sb-main-btn:hover { border-color: var(--accent); color: #fff; }
+    .sb-group.open > .sb-main-btn, .sb-main-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent); border-radius: 8px 8px 0 0;
+    }
+    .sb-sub-list { display: none; padding: 5px 6px 7px 6px; flex-direction: column; gap: 4px; }
+    .sb-group.open > .sb-sub-list { display: flex; }
+    .sb-sub-btn {
+      width: 100%; text-align: left; background: transparent; border: none; color: #94a3b8;
+      padding: 6px 10px 6px 18px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+      transition: all 0.12s ease;
+    }
+    .sb-sub-btn:hover { background: rgba(59, 130, 246, 0.18); color: #f8fafc; }
+    .sb-sub-btn.sub-active { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .sb-mobile-bar { display: none; margin-bottom: 10px; }
+    .admin-main { min-width: 0; }
+    @media (max-width: 900px) {
+      .admin-shell { grid-template-columns: 1fr; }
+      .sb-mobile-bar { display: flex; justify-content: space-between; align-items: center; }
+      .admin-sidebar { position: static; max-height: none; display: none; }
+      .admin-sidebar.mobile-open { display: block; }
+    }
+
+    /* Deep Menu-Wise Permissions Tree */
+    .perm-tree-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+    .perm-menu-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .perm-menu-card.menu-enabled { border-color: #22c55e; }
+    .perm-menu-hdr {
+      background: #172554; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .perm-sub-list { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+    .perm-sub-list.locked-dim { opacity: 0.45; }
+
+    /* File Picker Field Box */
+    .file-picker-box {
+      border: 1.5px dashed var(--border); border-radius: 8px; padding: 10px;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .file-preview-pill {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 7px; padding: 6px 9px; border-radius: 6px;
+      background: rgba(34, 197, 94, 0.14); border: 1px solid #16a34a; font-size: 12px; color: #86efac;
+    }
+
     @media print {
       body { background: #fff !important; color: #000 !important; padding: 0 !important; }
       .topbar, .no-print, .tabs, #toast, .global-loader { display: none !important; }
@@ -332,7 +395,7 @@
     <form onsubmit="submitLoginForm(event)">
       <div class="form-group">
         <label>Username</label>
-        <input type="text" id="login-username" value="admin" autocomplete="username" required />
+        <input type="text" id="login-username" value="" placeholder="Username dalein (e.g. admin ya staff1)" autocomplete="username" required />
       </div>
       <div class="form-group">
         <label>Password / PIN</label>
@@ -484,6 +547,7 @@
                 <label class="chk-row"><input type="checkbox" id="sa-mod-quiz" class="chk" checked /> HD Quiz</label>
                 <label class="chk-row"><input type="checkbox" id="sa-mod-cform" class="chk" checked /> Custom Forms</label>
                 <label class="chk-row"><input type="checkbox" id="sa-mod-face" class="chk" checked /> Face Scan AI</label>
+                <label class="chk-row"><input type="checkbox" id="sa-mod-qr" class="chk" checked /> QR Code Scan</label>
               </div>
             </div>
 
@@ -578,8 +642,8 @@
         <label>12-Digit Aadhaar Number ya Face Scan (Auto-Fill Student Info)</label>
         <div class="aadhaar-row">
           <input type="text" id="cform-aadhaar-sync" maxlength="14" placeholder="12-digit Aadhaar Number" oninput="handleCustomFormAadhaarSync(this.value)" />
-          <button type="button" class="btn" onclick="openFaceScanModal('cform')">Face Scan</button>
-          <button type="button" class="btn btn-teal" onclick="openQrScanModal('cform')">📷 QR Scan</button>
+          <button type="button" id="btn-cform-face-scan" class="btn" onclick="openFaceScanModal('cform')">Face Scan</button>
+          <button type="button" id="btn-cform-qr-scan" class="btn btn-teal" onclick="openQrScanModal('cform')">📷 QR Scan</button>
         </div>
         <div id="cform-sync-msg" class="small" style="margin-top:6px;"></div>
       </div>
@@ -603,7 +667,7 @@
           <input type="text" id="tour-public-search" placeholder="Search Name / Mobile / Team..." oninput="renderPublicTourTeams()" style="width:230px;" />
           <button id="tour-refresh-btn" class="btn btn-outline" onclick="loadTourData()">Refresh</button>
           <button id="tour-print-btn" class="btn btn-amber" onclick="window.print()">Print List</button>
-          <button id="tour-export-btn" class="btn btn-green" onclick="exportTourExcel()">Export Excel (Team Tabs)</button>
+          <button id="tour-export-btn" class="btn btn-green" data-perm-opt="tour_export" onclick="exportTourExcel()">Export Excel (Team Tabs)</button>
         </div>
       </div>
       <div id="tour-public-tabs" class="tabs" style="margin-top:14px; margin-bottom:0;"></div>
@@ -639,8 +703,8 @@
           <label>12-Digit Aadhaar Number ya Face Scan</label>
           <div class="aadhaar-row">
             <input type="text" id="att-aadhaar-input" maxlength="14" placeholder="12-digit Aadhaar Number dalein" oninput="handleAttAadhaarInput(this.value)" />
-            <button type="button" class="btn" onclick="openFaceScanModal('attendance')">Face Scan</button>
-            <button type="button" class="btn btn-teal" onclick="openQrScanModal('attendance')">📷 QR Scan</button>
+            <button type="button" id="btn-att-face-scan" class="btn" onclick="openFaceScanModal('attendance')">Face Scan</button>
+            <button type="button" id="btn-att-qr-scan" class="btn btn-teal" onclick="openQrScanModal('attendance')">📷 QR Scan</button>
           </div>
         </div>
 
@@ -707,7 +771,7 @@
           <input type="date" id="att-date-to" onchange="attLogPage=1;renderAttendanceLogsTable('att-logs-body','att-log-search')" style="width:auto;" title="To Date" />
           <input type="text" id="att-log-search" placeholder="Filter Name / Team..." oninput="attLogPage=1;renderAttendanceLogsTable('att-logs-body', 'att-log-search')" style="width:180px;" />
           <button type="button" class="btn btn-purple btn-sm" onclick="toggleDurationReportBox('public')">⏱️ Out-Duration Report</button>
-          <button id="att-export-btn" class="btn btn-green btn-sm" data-perm-opt="canExportLogs" onclick="exportEntryExitExcel()">Export Logs (.xlsx)</button>
+          <button id="att-export-btn" class="btn btn-green btn-sm" data-perm-opt="att_report" onclick="exportEntryExitExcel()">Export Logs (.xlsx)</button>
         </div>
       </div>
       <div id="att-duration-box-public" class="subcard hidden">
@@ -768,8 +832,8 @@
                 <label>12-Digit Aadhaar Number ya Face Scan</label>
                 <div class="aadhaar-row">
                   <input type="text" id="quiz-aadhaar-input" maxlength="14" placeholder="Aadhaar dalein (Auto-Fill)" oninput="handleQuizAadhaarInput(this.value)" />
-                  <button type="button" class="btn btn-purple" onclick="openFaceScanModal('quiz')">Face Scan</button>
-                  <button type="button" class="btn btn-teal" onclick="openQrScanModal('quiz')">📷 QR</button>
+                  <button type="button" id="btn-quiz-face-scan" class="btn btn-purple" onclick="openFaceScanModal('quiz')">Face Scan</button>
+                  <button type="button" id="btn-quiz-qr-scan" class="btn btn-teal" onclick="openQrScanModal('quiz')">📷 QR</button>
                 </div>
               </div>
               <div id="quiz-stu-preview" class="hidden" style="display:flex; gap:10px; align-items:center; background:rgba(34,197,94,0.12); border:1px solid #16a34a; border-radius:8px; padding:9px; margin-bottom:12px;">
@@ -779,14 +843,7 @@
                   <div id="quiz-stu-verified-team" class="small" style="color:#cbd5e1;"></div>
                 </div>
               </div>
-              <div class="form-group">
-                <label>Student Name <span class="req">*</span></label>
-                <input type="text" id="quiz-name-input" placeholder="Apna naam likhein" />
-              </div>
-              <div class="form-group">
-                <label>Mobile Number</label>
-                <input type="text" id="quiz-mobile-input" placeholder="10-digit Mobile" />
-              </div>
+              <div id="quiz-dynamic-student-fields"></div>
               <div id="quiz-start-err" class="field-err" style="margin-bottom:10px;"></div>
               <button type="button" id="btn-start-hd-quiz" class="btn btn-green" style="width:100%; padding:13px; font-size:15px; font-weight:800;" onclick="startHDQuiz()">Start HD Quiz</button>
             </div>
@@ -812,6 +869,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
             <div id="quiz-q-counter" style="font-weight:700; font-size:14px; color:#c4b5fd;">Question 1</div>
             <div style="display:flex; gap:8px; align-items:center;">
+              <div id="quiz-close-badge" class="hd-timer-badge hidden" style="border-color:#f59e0b; color:#fde047;">Closes: --:--</div>
               <div id="quiz-total-timer-badge" class="hd-timer-badge hidden">Total: 10:00</div>
               <div id="quiz-timer-badge" class="hd-timer-badge">Time: 30s</div>
             </div>
@@ -913,21 +971,32 @@
       </div>
     </div>
 
-    <div id="admin-tabs-bar" class="tabs no-print">
-      <button class="tab-btn active" data-menu-key="bulk" onclick="openTab('tab-bulk', this)">1. Bulk e-Aadhaar</button>
-      <button class="tab-btn" data-menu-key="records" onclick="openTab('tab-records', this)">2. Records & Exports</button>
-      <button class="tab-btn" data-menu-key="fields" onclick="openTab('tab-fields', this)">3. Form / Labels</button>
-      <button class="tab-btn" data-menu-key="theme" onclick="openTab('tab-theme', this)">4. Form Theme</button>
-      <button class="tab-btn" data-menu-key="settings" onclick="openTab('tab-settings', this)">5. Password, Crop & Sheets</button>
-      <button class="tab-btn" data-menu-key="tour" style="border-color:#eab308;" onclick="openTab('tab-admin-tour', this)">6. Tour Groups</button>
-      <button class="tab-btn" data-menu-key="attendance" style="border-color:#14b8a6;" onclick="openTab('tab-admin-att', this)">7. Entry / Exit</button>
-      <button class="tab-btn" data-menu-key="quiz" style="border-color:#8b5cf6;" onclick="openTab('tab-admin-quiz', this)">8. Advance HD Quiz</button>
-      <button class="tab-btn" data-menu-key="forms" style="border-color:#38bdf8;" onclick="openTab('tab-admin-forms', this)">9. Custom Forms</button>
-      <button class="tab-btn" data-menu-key="users" style="border-color:#f43f5e;" onclick="openTab('tab-admin-users', this)">10. Users & Menus</button>
+    <div class="sb-mobile-bar no-print">
+      <button type="button" class="btn btn-outline" onclick="toggleAdminMobileSidebar()">☰ Admin Menus & Sub-Menus</button>
+      <span id="sb-active-crumb" class="small" style="color:#93c5fd; font-weight:700;">Dashboard</span>
     </div>
 
+    <div class="admin-shell">
+      <aside id="admin-sidebar" class="admin-sidebar no-print">
+        <div class="sb-profile">
+          <div id="sb-user-name" style="font-weight:800; color:#f8fafc; font-size:13.5px;">Admin</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:4px;">
+            <span id="sb-user-role" class="badge badge-purple" style="margin:0; font-size:10.5px;">Role</span>
+            <span id="sb-user-inst" class="small" style="color:#93c5fd;">@inst</span>
+          </div>
+        </div>
+        <div id="admin-sidebar-menu"></div>
+      </aside>
+
+      <main class="admin-main">
+        <div id="admin-no-access-card" class="card hidden" style="text-align:center; padding:34px; border-color:#ef4444;">
+          <div style="font-size:40px; margin-bottom:8px;">🔒</div>
+          <h3 style="margin:0 0 6px 0; color:#f87171;">Access Restricted</h3>
+          <div class="small">Aapke staff account ko is section ki permission nahi di gayi hai. Institute Admin se access update karwayein.</div>
+        </div>
+
     <!-- TAB 1: BULK UPLOAD -->
-    <div id="tab-bulk" class="card">
+    <div id="tab-bulk" class="card admin-tab-panel hidden">
       <h3 style="margin-top:0;">Bulk e-Aadhaar PDF Upload (Ultra HD Photo + Face AI)</h3>
       <div class="grid-2">
         <div class="form-group">
@@ -953,7 +1022,7 @@
         </div>
       </div>
 
-      <details style="margin-bottom:14px;">
+      <details id="sec-bulk-crop" data-perm-opt="bulk_crop" style="margin-bottom:14px;">
         <summary class="small" style="cursor:pointer; color:#93c5fd;">Photo Crop Coordinates Adjust Karein (Saved Default: X=10, Y=76, W=11.5, H=10.5)</summary>
         <div class="grid-4" style="margin-top:10px;">
           <div><label>X % (Left)</label><input type="number" id="crop-x" value="10" step="0.1" /></div>
@@ -967,8 +1036,8 @@
       </details>
 
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
-        <button class="btn" data-perm-opt="canBulkUpload" onclick="processBulkPDFs()">Extract Selected PDFs (Ultra HD)</button>
-        <button class="btn btn-green hidden" data-perm-opt="canBulkUpload" id="btn-save-bulk" onclick="saveAllExtracted()">Save All to Google Sheet & Drive</button>
+        <button class="btn" data-perm-opt="bulk_extract" onclick="processBulkPDFs()">Extract Selected PDFs (Ultra HD)</button>
+        <button class="btn btn-green hidden" data-perm-opt="bulk_save" id="btn-save-bulk" onclick="saveAllExtracted()">Save All to Google Sheet & Drive</button>
       </div>
 
       <div id="bulk-progress" class="small" style="margin-bottom:10px;"></div>
@@ -981,7 +1050,7 @@
     </div>
 
     <!-- TAB 2: RECORDS & EXPORTS -->
-    <div id="tab-records" class="card hidden">
+    <div id="tab-records" class="card admin-tab-panel hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <input type="text" id="record-search" placeholder="Search Name / Aadhaar / Mobile..." oninput="recPage=1;renderRecordsTable()" style="width:220px;" />
@@ -989,13 +1058,13 @@
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="loadAllRecords()">Refresh</button>
-          <button class="btn btn-outline btn-sm" data-perm-opt="canBulkUpload" onclick="downloadRecordsSampleExcel()">📄 Sample</button>
-          <label class="btn btn-purple btn-sm" data-perm-opt="canBulkUpload" style="margin:0; cursor:pointer;">📥 Import Excel<input type="file" id="rec-import-file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleRecordsImportExcel(event)" /></label>
-          <button class="btn btn-teal btn-sm" onclick="openBulkIdCardsModal()">🪪 Print QR ID Cards</button>
-          <button class="btn btn-amber btn-sm" id="btn-gen-missing-face" data-perm-opt="canGenerateFace" onclick="generateMissingFaceData()">Face AI</button>
-          <button class="btn btn-green btn-sm" data-perm-opt="canExportExcel" onclick="exportToExcel()">Export Excel</button>
-          <button class="btn btn-sm" data-perm-opt="canExportPhotos" onclick="exportPhotosZip()">Photos ZIP</button>
-          <button class="btn btn-red btn-sm" data-perm-opt="canDeleteRecords" onclick="bulkDeleteSelectedRecords()">❌ Bulk Delete</button>
+          <button class="btn btn-outline btn-sm" data-perm-opt="rec_import" onclick="downloadRecordsSampleExcel()">📄 Sample</button>
+          <label class="btn btn-purple btn-sm" data-perm-opt="rec_import" style="margin:0; cursor:pointer;">📥 Import Excel<input type="file" id="rec-import-file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleRecordsImportExcel(event)" /></label>
+          <button class="btn btn-teal btn-sm" data-perm-opt="rec_idcards" onclick="openBulkIdCardsModal()">🪪 Print QR ID Cards</button>
+          <button class="btn btn-amber btn-sm" id="btn-gen-missing-face" data-perm-opt="rec_face" onclick="generateMissingFaceData()">Face AI</button>
+          <button class="btn btn-green btn-sm" data-perm-opt="rec_export" onclick="exportToExcel()">Export Excel</button>
+          <button class="btn btn-sm" data-perm-opt="rec_export" onclick="exportPhotosZip()">Photos ZIP</button>
+          <button class="btn btn-red btn-sm" data-perm-opt="rec_delete" onclick="bulkDeleteSelectedRecords()">❌ Bulk Delete</button>
         </div>
       </div>
       <div id="export-status" class="small" style="margin-bottom:8px;"></div>
@@ -1009,7 +1078,7 @@
     </div>
 
     <!-- TAB 3: DYNAMIC LABEL MANAGER + VALIDATION + DEPENDENT FIELDS -->
-    <div id="tab-fields" class="card hidden">
+    <div id="tab-fields" class="card admin-tab-panel hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
         <div>
           <h3 style="margin:0;">Manage Main Form Labels, Validation & Dependent Logic</h3>
@@ -1019,8 +1088,8 @@
           </div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn btn-outline" data-perm-opt="canEditLabels" onclick="addNewFieldRow()">+ Add New Field</button>
-          <button class="btn btn-green" data-perm-opt="canEditLabels" onclick="saveFieldSettings()">Save Form Settings</button>
+          <button class="btn btn-outline" data-perm-opt="fld_add" onclick="addNewFieldRow()">+ Add New Field</button>
+          <button class="btn btn-green" data-perm-opt="fld_add,fld_edit,fld_delete" onclick="saveFieldSettings()">Save Form Settings</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -1039,7 +1108,7 @@
     </div>
 
     <!-- TAB 4: FORM THEME, LOGO & BACKGROUND -->
-    <div id="tab-theme" class="card hidden">
+    <div id="tab-theme" class="card admin-tab-panel hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
         <h3 style="margin:0;">Form Theme, Logo & Background Picture</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1047,7 +1116,7 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="applyThemePreset('light')">Google Light</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="applyThemePreset('blue')">Royal Blue</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="applyThemePreset('emerald')">Emerald</button>
-          <button type="button" class="btn btn-green" data-perm-opt="canEditTheme" onclick="saveThemeToServer()">Save Theme</button>
+          <button type="button" class="btn btn-green" data-perm-opt="thm_edit,thm_media" onclick="saveThemeToServer()">Save Theme</button>
         </div>
       </div>
       <div class="grid-2">
@@ -1060,7 +1129,7 @@
             <div class="form-group"><label>Alignment</label><select id="th-halign" onchange="updateThemePreview()"><option value="left">Left</option><option value="center">Center</option></select></div>
           </div>
 
-          <div class="subcard">
+          <div class="subcard" data-perm-opt="thm_media">
             <label style="margin-bottom:8px;">Form Logo (Upload ya URL)</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
               <label class="btn" style="margin:0; cursor:pointer;" id="lbl-upload-logo">Upload Logo<input type="file" id="th-logo-file" accept="image/*" style="display:none;" onchange="handleThemeImageUpload(event, 'logo')" /></label>
@@ -1072,7 +1141,7 @@
             </div>
           </div>
 
-          <div class="subcard">
+          <div class="subcard" data-perm-opt="thm_media">
             <label style="margin-bottom:8px;">Background Picture / Wallpaper</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
               <label class="btn" style="margin:0; cursor:pointer;" id="lbl-upload-bg">Upload Wallpaper<input type="file" id="th-bg-file" accept="image/*" style="display:none;" onchange="handleThemeImageUpload(event, 'bg')" /></label>
@@ -1123,17 +1192,17 @@
     </div>
 
     <!-- TAB 5: PASSWORD & CROP -->
-    <div id="tab-settings" class="card hidden">
+    <div id="tab-settings" class="card admin-tab-panel hidden">
       <div class="grid-2">
-        <div class="subcard">
-          <h3 style="margin-top:0;">Change Super Admin Password / PIN</h3>
+        <div id="sec-set-pwd" class="subcard" data-perm-opt="set_password">
+          <h3 style="margin-top:0;">Change Institute Admin Password / PIN</h3>
           <div class="form-group"><label>Current Password / PIN</label><input type="password" id="pwd-current" placeholder="Purana password dalein" /></div>
           <div class="form-group"><label>New Password / PIN (min 4 chars)</label><input type="password" id="pwd-new" placeholder="Naya password dalein" /></div>
           <div class="form-group"><label>Confirm New Password</label><input type="password" id="pwd-confirm" placeholder="Dobara dalein" /></div>
-          <button class="btn btn-green" data-perm-opt="canChangePassword" onclick="updateAdminPassword()">Update Password</button>
+          <button class="btn btn-green" data-perm-opt="set_password" onclick="updateAdminPassword()">Update Password</button>
           <div id="pwd-msg" class="small" style="margin-top:10px;"></div>
         </div>
-        <div class="subcard">
+        <div id="sec-set-crop" class="subcard" data-perm-opt="set_crop">
           <h3 style="margin-top:0;">Saved Default Photo Crop Settings</h3>
           <p class="small">Yeh coordinates har baar Admin Panel kholne par auto-load honge.</p>
           <div class="grid-2">
@@ -1147,7 +1216,7 @@
       </div>
 
       <!-- 1-CLICK COMPLETE INSTITUTE BACKUP -->
-      <div class="subcard" style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-color:#22c55e;">
+      <div id="sec-set-backup" data-perm-opt="set_backup" class="subcard" style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-color:#22c55e;">
         <div>
           <h3 style="margin:0; color:#4ade80;">💾 1-Click Complete Institute Backup</h3>
           <div class="small" style="margin-top:3px;">Saare Students, Tour Teams, Entry/Exit Logs, Quizzes, Results, Custom Forms aur Config ek hi multi-sheet Excel file me download karein.</div>
@@ -1156,7 +1225,7 @@
       </div>
 
       <!-- DYNAMIC SHEET HEALTH & EXTRA / UNUSED SHEET CLEANER -->
-      <div class="subcard" style="margin-top:14px; margin-bottom:0;">
+      <div id="sec-set-sheets" data-perm-opt="set_sheets" class="subcard" style="margin-top:14px; margin-bottom:0;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
             <h3 style="margin:0; color:#2dd4bf;">Dynamic Google Sheets Manager & Extra Sheet Cleaner</h3>
@@ -1177,7 +1246,7 @@
     </div>
 
     <!-- TAB 6: TOUR GROUPS GENERATOR -->
-    <div id="tab-admin-tour" class="card hidden">
+    <div id="tab-admin-tour" class="card admin-tab-panel hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div>
           <h3 style="margin:0;">Tour Groups & Team Leader Generator</h3>
@@ -1185,8 +1254,8 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-outline" onclick="loadTourData()">Reload Students</button>
-          <button class="btn btn-green" id="btn-save-tour" data-perm-opt="canSaveTour" onclick="saveTourTeamsToServer()">Save Groups to Google Sheet</button>
-          <button class="btn btn-red" data-perm-opt="canSaveTour" onclick="clearTourTeamsAdmin()">Reset Teams</button>
+          <button class="btn btn-green" id="btn-save-tour" data-perm-opt="tour_save" onclick="saveTourTeamsToServer()">Save Groups to Google Sheet</button>
+          <button class="btn btn-red" data-perm-opt="tour_save" onclick="clearTourTeamsAdmin()">Reset Teams</button>
           <button class="btn btn-amber" onclick="exportTourExcel()">Export Excel (Team Tabs)</button>
         </div>
       </div>
@@ -1214,7 +1283,7 @@
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px;">
           <div id="tour-student-count-info" class="small" style="color:#93c5fd;">Students loading...</div>
-          <button type="button" class="btn btn-amber" data-perm-opt="canGenerateTour" onclick="autoGenerateTourTeams()">Generate Groups Immediately</button>
+          <button type="button" class="btn btn-amber" data-perm-opt="tour_generate" onclick="autoGenerateTourTeams()">Generate Groups Immediately</button>
         </div>
       </div>
 
@@ -1222,7 +1291,7 @@
     </div>
 
     <!-- TAB 7: ENTRY / EXIT LOGS -->
-    <div id="tab-admin-att" class="card hidden">
+    <div id="tab-admin-att" class="card admin-tab-panel hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div>
           <h3 style="margin:0;">Entry / Exit (Check-In / Check-Out) Register & Logs</h3>
@@ -1235,7 +1304,7 @@
           <button class="btn btn-outline btn-sm" onclick="loadAttendanceData()">Refresh</button>
           <button class="btn btn-purple btn-sm" onclick="toggleDurationReportBox('admin')">⏱️ Duration Report</button>
           <button class="btn btn-teal btn-sm" onclick="switchMode('attendance')">Open Kiosk</button>
-          <button class="btn btn-green btn-sm" data-perm-opt="canExportLogs" onclick="exportEntryExitExcel(true)">Export Excel</button>
+          <button class="btn btn-green btn-sm" data-perm-opt="att_report" onclick="exportEntryExitExcel(true)">Export Excel</button>
         </div>
       </div>
       <div id="att-duration-box-admin" class="subcard hidden">
@@ -1259,17 +1328,17 @@
     </div>
 
     <!-- TAB 8: ADVANCE MULTI-QUIZ HD MANAGER -->
-    <div id="tab-admin-quiz" class="card hidden">
+    <div id="tab-admin-quiz" class="card admin-tab-panel hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div>
           <h3 style="margin:0;">Advance Multi-Quiz HD Manager</h3>
-          <div class="small" style="margin-top:4px;">Multiple quizzes banayein, Active/Stop karein, Image Q & Options, Short Answer, Sample Import/Update & Custom Results.</div>
+          <div class="small" style="margin-top:4px;">Multiple Quizzes • Skip Block • Close Time Auto-Submit • Stop All Attempts • Custom Student Fields • Image Q & Options • Short Answer.</div>
         </div>
         <div style="display:flex; gap:7px; flex-wrap:wrap;">
-          <button class="btn btn-outline" onclick="loadQuizSystem()">Refresh</button>
-          <button class="btn btn-purple" data-perm-opt="canManageQuiz" onclick="createNewQuizAdmin()">+ Create New Quiz</button>
-          <button class="btn btn-outline" onclick="copySelectedQuizLink()">Copy Quiz Link</button>
-          <button class="btn btn-teal" onclick="switchMode('quiz')">Preview Quiz</button>
+          <button class="btn btn-outline btn-sm" onclick="loadQuizSystem(false)">Refresh</button>
+          <button class="btn btn-purple btn-sm" data-perm-opt="qz_create_del" onclick="createNewQuizAdmin()">+ Create New Quiz</button>
+          <button class="btn btn-outline btn-sm" onclick="copySelectedQuizLink()">Copy Quiz Link</button>
+          <button class="btn btn-teal btn-sm" onclick="switchMode('quiz')">Preview Quiz</button>
         </div>
       </div>
 
@@ -1277,19 +1346,20 @@
       <div class="subcard" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:1;">
           <label style="margin:0; white-space:nowrap;">Select Quiz:</label>
-          <select id="admin-quiz-select" onchange="selectAdminQuiz(this.value)" style="max-width:320px;"></select>
+          <select id="admin-quiz-select" onchange="selectAdminQuiz(this.value)" style="max-width:300px;"></select>
           <span id="admin-quiz-status-pill" class="badge badge-ok" style="margin:0;">ACTIVE</span>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" id="btn-toggle-quiz-active" class="btn btn-amber" data-perm-opt="canManageQuiz" onclick="toggleSelectedQuizActive()">Stop Quiz</button>
-          <button type="button" class="btn btn-green" data-perm-opt="canManageQuiz" onclick="saveSelectedQuizMeta()">Save Quiz Settings</button>
-          <button type="button" class="btn btn-red" data-perm-opt="canManageQuiz" onclick="deleteSelectedQuizAdmin()">Delete Quiz</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="btn-toggle-quiz-active" class="btn btn-amber btn-sm" data-perm-opt="qz_start_stop" onclick="toggleSelectedQuizActive()">Stop Quiz</button>
+          <button type="button" class="btn btn-red btn-sm" data-perm-opt="qz_start_stop" onclick="stopAllQuizAttemptsAdmin()">🛑 Stop All Attempts Now</button>
+          <button type="button" class="btn btn-green btn-sm" data-perm-opt="qz_settings" onclick="saveSelectedQuizMeta()">✅ Save Quiz Settings</button>
+          <button type="button" class="btn btn-red btn-sm" data-perm-opt="qz_create_del" onclick="deleteSelectedQuizAdmin()">Delete Quiz</button>
         </div>
       </div>
 
-      <!-- Quiz Settings Grid -->
-      <div class="subcard">
-        <h4 style="margin:0 0 10px 0; color:#c4b5fd;">1. Quiz Settings, Timing, Random Limit & Attempt Control</h4>
+      <!-- Quiz Settings Grid (Hidden if staff doesn't have qz_settings) -->
+      <div id="sec-qz-settings" class="subcard" data-perm-opt="qz_settings">
+        <h4 style="margin:0 0 10px 0; color:#c4b5fd;">1. Quiz Settings, Timing, Skip-Block, Close Time & Attempt Control</h4>
         <div class="grid-3">
           <div class="form-group"><label>Quiz ID</label><input type="text" id="qz-id" disabled /></div>
           <div class="form-group"><label>Quiz Title</label><input type="text" id="qz-title" /></div>
@@ -1309,16 +1379,31 @@
           <div class="form-group"><label>Random Question Limit (0 = All)</label><input type="number" id="qz-rand-limit" min="0" max="500" value="0" /></div>
         </div>
         <div class="grid-4">
+          <div class="form-group"><label>⏰ Quiz Close Date & Time (Auto-Submit)</label><input type="datetime-local" id="qz-close-at" /></div>
           <div class="form-group"><label>Max Attempts (0 = Unlimited)</label><input type="number" id="qz-max-attempts" min="0" max="99" value="0" /></div>
           <div class="form-group"><label>Passing %</label><input type="number" id="qz-pass" min="0" max="100" value="40" /></div>
-          <div class="form-group" style="display:flex; flex-direction:column; gap:7px; justify-content:center; padding-top:10px;">
-            <label class="chk-row"><input type="checkbox" id="qz-instant" class="chk" /> Instant Right/Wrong</label>
-            <label class="chk-row"><input type="checkbox" id="qz-shuffle" class="chk" /> Random / Shuffle Qs</label>
-          </div>
-          <div class="form-group" style="display:flex; flex-direction:column; gap:7px; justify-content:center; padding-top:10px;">
+          <div class="form-group" style="display:flex; flex-direction:column; gap:6px; justify-content:center; padding-top:8px;">
+            <label class="chk-row" style="color:#fde047;"><input type="checkbox" id="qz-prevent-skip" class="chk" /> 🚫 Block Skip Question</label>
             <label class="chk-row"><input type="checkbox" id="qz-one-attempt" class="chk" /> One Time Attempt Only</label>
-            <label class="chk-row"><input type="checkbox" id="qz-active" class="chk" checked /> Quiz Active (ON)</label>
           </div>
+        </div>
+        <div class="grid-4" style="margin-bottom:10px;">
+          <label class="chk-row"><input type="checkbox" id="qz-instant" class="chk" /> Instant Right/Wrong</label>
+          <label class="chk-row"><input type="checkbox" id="qz-shuffle" class="chk" /> Random / Shuffle Qs</label>
+          <label class="chk-row"><input type="checkbox" id="qz-active" class="chk" checked /> Quiz Active (ON)</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('qz-close-at').value=''">Clear Close Time</button>
+        </div>
+
+        <h4 style="margin:14px 0 8px 0; color:#4ade80;">1B. Quiz Student Registration Fields (Sync by Aadhaar / Face / QR + Add/Edit Details)</h4>
+        <div class="small" style="margin-bottom:8px;">Aadhaar ya Face/QR Scan se matching keys (<code>name</code>, <code>mobile</code>, <code>father_name</code>, <code>email</code>, etc.) auto-fill ho jayengi. Naye custom fields add karein aur <code>Editable</code> ON/OFF karein.</div>
+        <div style="margin-bottom:8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="addQuizStudentFieldRow()">+ Add Student Field</button>
+        </div>
+        <div class="table-wrap" style="margin-bottom:12px;">
+          <table>
+            <thead><tr><th>Key (Sheet Col)</th><th>Label</th><th>Type</th><th>Options (Select)</th><th>Req</th><th>Editable After Sync</th><th>Del</th></tr></thead>
+            <tbody id="qz-student-fields-body"></tbody>
+          </table>
         </div>
 
         <h4 style="margin:12px 0 8px 0; color:#93c5fd;">2. Customised Result Settings</h4>
@@ -1334,23 +1419,23 @@
         </div>
       </div>
 
-      <!-- Questions Import / Export / Sample / Update Bar -->
-      <div class="subcard">
+      <!-- Questions Bank (Granular per-action controls: Add / Edit / Delete / Upload Image / Import-Export) -->
+      <div id="sec-qz-questions" class="subcard" data-perm-opt="qz_add_q,qz_edit_q,qz_del_q,qz_upload_img,qz_import_export">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
             <h4 style="margin:0;">3. Questions Bank (MCQ • Image Q • Image Options • Short Answer)</h4>
-            <div class="small">Tip: Export sheet me koi bhi change karke dobara <strong>Import / Update Sheet</strong> karein — same <code>Question_ID</code> auto-update ho jayega!</div>
+            <div id="qz-qbank-perm-note" class="small">Tip: Export sheet me edit karke dobara <strong>Import / Update Sheet</strong> karein — same <code>Question_ID</code> auto-update ho jayega!</div>
           </div>
           <div style="display:flex; gap:7px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="canManageQuiz" onclick="addAdminQuizQRow('MCQ')">+ Add MCQ</button>
-            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="canManageQuiz" onclick="addAdminQuizQRow('SHORT')">+ Add Short Ans</button>
-            <button type="button" class="btn btn-amber btn-sm" data-perm-opt="canImportExportQuiz" onclick="downloadQuizSampleExcel()">Download Sample (.xlsx)</button>
-            <button type="button" class="btn btn-teal btn-sm" data-perm-opt="canImportExportQuiz" onclick="exportSelectedQuizQuestionsExcel()">Export Questions (.xlsx)</button>
-            <label class="btn btn-purple btn-sm" data-perm-opt="canImportExportQuiz" style="margin:0; cursor:pointer;">
+            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="qz_add_q" onclick="addAdminQuizQRow('MCQ')">+ Add MCQ</button>
+            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="qz_add_q" onclick="addAdminQuizQRow('SHORT')">+ Add Short Ans</button>
+            <button type="button" class="btn btn-amber btn-sm" data-perm-opt="qz_import_export" onclick="downloadQuizSampleExcel()">Download Sample (.xlsx)</button>
+            <button type="button" class="btn btn-teal btn-sm" data-perm-opt="qz_import_export" onclick="exportSelectedQuizQuestionsExcel()">Export Questions (.xlsx)</button>
+            <label class="btn btn-purple btn-sm" data-perm-opt="qz_import_export" style="margin:0; cursor:pointer;">
               Import / Update Sheet
               <input type="file" id="quiz-import-file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleQuizImportExcel(event)" />
             </label>
-            <button type="button" class="btn btn-green btn-sm" data-perm-opt="canManageQuiz" onclick="saveSelectedQuizQuestions()">Save All Questions</button>
+            <button type="button" class="btn btn-green btn-sm" data-perm-opt="qz_add_q,qz_edit_q,qz_del_q,qz_upload_img" onclick="saveSelectedQuizQuestions()">✅ Save All Questions</button>
           </div>
         </div>
 
@@ -1369,18 +1454,18 @@
       </div>
 
       <!-- Results Table -->
-      <div class="subcard" data-perm-opt="canViewQuizResults">
+      <div id="sec-qz-results" class="subcard" data-perm-opt="qz_results_view,qz_results_del">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <h4 style="margin:0;">4. Student Quiz Results & Leaderboard</h4>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <select id="admin-quiz-res-filter" onchange="loadQuizResultsAdmin()" style="width:auto; min-width:170px;"></select>
             <button type="button" class="btn btn-outline btn-sm" onclick="loadQuizResultsAdmin()">Refresh</button>
-            <button type="button" class="btn btn-green btn-sm" onclick="exportQuizResultsExcel()">Export Results (.xlsx)</button>
+            <button type="button" class="btn btn-green btn-sm" data-perm-opt="qz_results_view" onclick="exportQuizResultsExcel()">Export Results (.xlsx)</button>
           </div>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rank</th><th>Quiz</th><th>Timestamp</th><th>Name</th><th>Team</th><th>Mobile</th><th>Score</th><th>%</th><th>Status</th><th>Time</th><th>Del</th></tr></thead>
+            <thead><tr><th>Rank</th><th>Quiz</th><th>Timestamp</th><th>Name & Details</th><th>Team</th><th>Mobile</th><th>Score</th><th>%</th><th>Status</th><th>Time</th><th>Del</th></tr></thead>
             <tbody id="admin-quiz-results-body"><tr><td colspan="11">Loading...</td></tr></tbody>
           </table>
         </div>
@@ -1388,7 +1473,7 @@
     </div>
 
     <!-- TAB 9: MULTIPLE CUSTOM DYNAMIC FORMS BUILDER (WITH DEPENDENT LOGIC) -->
-    <div id="tab-admin-forms" class="card hidden">
+    <div id="tab-admin-forms" class="card admin-tab-panel hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div>
           <h3 style="margin:0;">Dynamic Custom Forms Builder (Dependent Fields + Own Sheet)</h3>
@@ -1396,7 +1481,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-outline" onclick="loadCustomForms()">Refresh</button>
-          <button class="btn btn-purple" data-perm-opt="canManageForms" onclick="createNewCustomForm()">+ Create New Form</button>
+          <button class="btn btn-purple" data-perm-opt="cf_create_edit" onclick="createNewCustomForm()">+ Create New Form</button>
         </div>
       </div>
 
@@ -1408,9 +1493,9 @@
         <div style="display:flex; gap:7px; flex-wrap:wrap;">
           <button type="button" class="btn btn-outline btn-sm" onclick="copySelectedCustomFormLink()">Copy Form Link</button>
           <button type="button" class="btn btn-teal btn-sm" onclick="previewSelectedCustomForm()">Open Form</button>
-          <button type="button" class="btn btn-amber btn-sm" onclick="loadSelectedCustomFormResponses()">View Responses</button>
-          <button type="button" class="btn btn-green btn-sm" data-perm-opt="canManageForms" onclick="saveSelectedCustomForm()">Save Form</button>
-          <button type="button" class="btn btn-red btn-sm" data-perm-opt="canManageForms" onclick="deleteSelectedCustomForm()">Delete</button>
+          <button type="button" class="btn btn-amber btn-sm" data-perm-opt="cf_responses" onclick="loadSelectedCustomFormResponses()">View Responses</button>
+          <button type="button" class="btn btn-green btn-sm" data-perm-opt="cf_create_edit" onclick="saveSelectedCustomForm()">Save Form</button>
+          <button type="button" class="btn btn-red btn-sm" data-perm-opt="cf_delete" onclick="deleteSelectedCustomForm()">Delete</button>
         </div>
       </div>
 
@@ -1435,7 +1520,7 @@
               <h4 style="margin:0;">Form Fields & Dependent Rules</h4>
               <div class="small"><code>Depends On</code> = parent key, <code>Show If</code> = value (e.g. <code>Yes</code>), <code>Dep. Options</code> = <code>State1:CityA,CityB;State2:CityC</code></div>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="canManageForms" onclick="addCustomFormFieldRow()">+ Add Field</button>
+            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="cf_create_edit" onclick="addCustomFormFieldRow()">+ Add Field</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -1464,16 +1549,16 @@
     </div>
 
     <!-- TAB 10: PORTAL MENUS, EVERY PAGE HEADINGS, GUEST VIEW-ONLY ACCESS, LOGIN SYSTEM & USERS -->
-    <div id="tab-admin-users" class="card hidden">
+    <div id="tab-admin-users" class="card admin-tab-panel hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div>
           <h3 style="margin:0;">Portal Control — Menus, Page Headings, Guest (Without Login) Access & Users</h3>
           <div class="small" style="margin-top:4px;">Har page ki heading/subtitle, menu show/hide/add/delete, language, normal students (without login) view-only controls aur staff permissions manage karein.</div>
         </div>
-        <button type="button" class="btn btn-green" data-perm-opt="canManageUsers" onclick="savePortalConfigAdmin()">✅ Save All Portal & Guest Settings</button>
+        <button type="button" class="btn btn-green" data-perm-opt="usr_portal_cfg,usr_qr_face_cfg,usr_guest_cfg" onclick="savePortalConfigAdmin()">✅ Save All Portal & Guest Settings</button>
       </div>
 
-      <div class="grid-2" style="align-items:start;">
+      <div id="sec-usr-portal" data-perm-opt="usr_portal_cfg" class="grid-2" style="align-items:start;">
         <div class="subcard">
           <h4 style="margin:0 0 10px 0; color:#93c5fd;">1. Portal Title, Language, Login Gate & Every Page Heading</h4>
           <div class="grid-2">
@@ -1518,7 +1603,7 @@
 
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <label style="margin:0; color:#c4b5fd;">Custom Extra Menus (Add / Edit / Delete):</label>
-            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="canManageUsers" onclick="addCustomTopMenuRow()">+ Add Custom Menu</button>
+            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="usr_portal_cfg" onclick="addCustomTopMenuRow()">+ Add Custom Menu</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -1529,7 +1614,48 @@
         </div>
       </div>
 
-      <div class="subcard">
+      <!-- MASTER QR & FACE SCAN ENABLE / DISABLE CONTROLS -->
+      <div id="sec-usr-scanners" class="subcard" data-perm-opt="usr_qr_face_cfg" style="border-color:#14b8a6;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <h4 style="margin:0; color:#2dd4bf;">2B. Master QR Code & Face Scan AI Enable / Disable Controls</h4>
+            <div class="small">Poore portal par ya kisi bhi specific module (Public Form, Custom Forms, Entry/Exit, HD Quiz) par Face Scan ya QR Scan 1 click me ON / OFF karein.</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-teal btn-sm" onclick="setAllScannersPreset(true)">Enable All</button>
+            <button type="button" class="btn btn-red btn-sm" onclick="setAllScannersPreset(false)">Disable All</button>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div style="background:#1e293b; border:1px solid #38bdf8; border-radius:8px; padding:10px;">
+            <strong style="color:#38bdf8; font-size:12.5px;">Master Global Switches</strong>
+            <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
+              <label class="chk-row"><input type="checkbox" id="sc-face-global" class="chk" checked /> 📷 Face Scan AI (Global ON)</label>
+              <label class="chk-row"><input type="checkbox" id="sc-qr-global" class="chk" checked /> 📱 QR Code Scan (Global ON)</label>
+            </div>
+          </div>
+          <div style="background:#1e293b; border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <strong style="color:#60a5fa; font-size:12.5px;">Forms (Main & Custom)</strong>
+            <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
+              <label class="chk-row"><input type="checkbox" id="sc-form-face" class="chk" checked /> Public Form — Face Scan</label>
+              <label class="chk-row"><input type="checkbox" id="sc-form-qr" class="chk" checked /> Public Form — QR Scan</label>
+              <label class="chk-row"><input type="checkbox" id="sc-cform-face" class="chk" checked /> Custom Forms — Face Scan</label>
+              <label class="chk-row"><input type="checkbox" id="sc-cform-qr" class="chk" checked /> Custom Forms — QR Scan</label>
+            </div>
+          </div>
+          <div style="background:#1e293b; border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <strong style="color:#c4b5fd; font-size:12.5px;">Entry/Exit Kiosk & HD Quiz</strong>
+            <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
+              <label class="chk-row"><input type="checkbox" id="sc-att-face" class="chk" checked /> Entry/Exit — Face Scan</label>
+              <label class="chk-row"><input type="checkbox" id="sc-att-qr" class="chk" checked /> Entry/Exit — QR Scan</label>
+              <label class="chk-row"><input type="checkbox" id="sc-quiz-face" class="chk" checked /> HD Quiz — Face Scan</label>
+              <label class="chk-row"><input type="checkbox" id="sc-quiz-qr" class="chk" checked /> HD Quiz — QR Scan</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sec-usr-guest" class="subcard" data-perm-opt="usr_guest_cfg">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
             <h4 style="margin:0; color:#fbbf24;">3. Normal Without Login / Student Access (View-Only & Sub-Options)</h4>
@@ -1579,15 +1705,15 @@
         </div>
       </div>
 
-      <div class="subcard" style="margin-bottom:0;">
+      <div id="sec-usr-staff" data-perm-opt="usr_manage_staff" class="subcard" style="margin-bottom:0;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
             <h4 style="margin:0; color:#f472b6;">4. Staff / Admin Users & Granular Menu + Under-Option Access</h4>
             <div class="small">Har staff/teacher user ke liye alag Login ID, Password, Admin Menus aur Under-Option Edit/Delete/Export access set karein.</div>
           </div>
           <div style="display:flex; gap:6px;">
-            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="canManageUsers" onclick="addPortalUserRow()">+ Add User</button>
-            <button type="button" class="btn btn-green btn-sm" data-perm-opt="canManageUsers" onclick="saveUsersListAdmin()">✅ Save Users</button>
+            <button type="button" class="btn btn-outline btn-sm" data-perm-opt="usr_manage_staff" onclick="addPortalUserRow()">+ Add User</button>
+            <button type="button" class="btn btn-green btn-sm" data-perm-opt="usr_manage_staff" onclick="saveUsersListAdmin()">✅ Save Users</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -1598,33 +1724,31 @@
         </div>
       </div>
     </div>
+      </main>
+    </div>
   </div>
 </div>
 
-<!-- ================= MODAL: GRANULAR USER PERMISSIONS EDITOR ================= -->
+<!-- ================= MODAL: DEEP MENU-WISE USER ACCESS CONTROL ================= -->
 <div id="modal-user-perms" class="modal-backdrop hidden">
-  <div class="modal-box modal-wide">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 id="uperm-modal-title" style="margin:0;">User Menu & Under-Option Permissions</h3>
+  <div class="modal-box modal-wide" style="max-width:960px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+      <div>
+        <h3 id="uperm-modal-title" style="margin:0; color:#fde047;">Deep Menu-Wise Access Control</h3>
+        <div class="small" style="margin-top:2px;">Har Menu ke niche uske saare Sub-Options hain — sirf jo tick karenge wahi staff ko dikhega aur backend par allowed hoga (baki sab strictly DENIED!).</div>
+      </div>
       <button class="btn btn-outline btn-sm" onclick="closeUserPermsModal()">X</button>
     </div>
-    <div style="display:flex; gap:8px; margin-bottom:14px;">
-      <button type="button" class="btn btn-outline btn-sm" onclick="setAllUserPerms(true)">Select All</button>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="setAllUserPerms(true)">Select All Menus & Options</button>
       <button type="button" class="btn btn-outline btn-sm" onclick="setAllUserPerms(false)">Clear All</button>
+      <button type="button" class="btn btn-purple btn-sm" onclick="applyQuizQuestionOnlyPreset()">Preset: Sirf Quiz Q & Ans (No Image/Del)</button>
+      <button type="button" class="btn btn-teal btn-sm" onclick="applyAttendanceOnlyPreset()">Preset: Sirf Entry/Exit Operator</button>
     </div>
-    <div class="grid-2">
-      <div class="subcard">
-        <h4 style="margin:0 0 10px 0; color:#93c5fd;">Admin Tab / Menu Access</h4>
-        <div id="uperm-menus-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-      </div>
-      <div class="subcard">
-        <h4 style="margin:0 0 10px 0; color:#4ade80;">Under-Option / Action Access</h4>
-        <div id="uperm-options-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-      </div>
-    </div>
-    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
-      <button type="button" class="btn btn-green" onclick="applyUserPermsModal()">Apply Permissions (Click 'Save Users' after)</button>
-      <button type="button" class="btn btn-outline" onclick="closeUserPermsModal()">Close</button>
+    <div id="uperm-tree-container" class="perm-tree-grid"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
+      <button type="button" id="btn-save-uperms" class="btn btn-green" onclick="applyUserPermsModal()">✅ Save & Apply Permissions Immediately</button>
+      <button type="button" class="btn btn-outline" onclick="closeUserPermsModal()">Cancel</button>
     </div>
   </div>
 </div>
@@ -1725,6 +1849,7 @@
           <label class="chk-row"><input type="checkbox" id="edinst-mod-quiz" class="chk" /> HD Quiz</label>
           <label class="chk-row"><input type="checkbox" id="edinst-mod-cform" class="chk" /> Custom Forms</label>
           <label class="chk-row"><input type="checkbox" id="edinst-mod-face" class="chk" /> Face Scan AI</label>
+          <label class="chk-row"><input type="checkbox" id="edinst-mod-qr" class="chk" /> QR Code Scan</label>
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -1866,41 +1991,148 @@
     { v: "exact_len", t: "Exact Length" }, { v: "min_max", t: "Min-Max Length" }, { v: "regex", t: "Custom Regex" }
   ];
 
-  const ADMIN_MENU_META = [
-    { k: "bulk", l: "1. Bulk e-Aadhaar Upload" },
-    { k: "records", l: "2. Records & Exports" },
-    { k: "fields", l: "3. Form / Labels Manager" },
-    { k: "theme", l: "4. Form Theme & Design" },
-    { k: "settings", l: "5. Password & Photo Crop" },
-    { k: "tour", l: "6. Tour Groups & Leaders" },
-    { k: "attendance", l: "7. Entry / Exit Logs" },
-    { k: "quiz", l: "8. Advance HD Quiz Manager" },
-    { k: "forms", l: "9. Custom Dynamic Forms" },
-    { k: "users", l: "10. Users & Portal Menus" }
+  const PERMISSION_TREE = [
+    {
+      k: "bulk", tabId: "tab-bulk", icon: "📄", l: "1. Bulk e-Aadhaar Upload",
+      subs: [
+        { k: "bulk_extract", l: "Extract e-Aadhaar PDFs (HD Photo)" },
+        { k: "bulk_save", l: "Save Extracted Records to Sheet & Drive" },
+        { k: "bulk_crop", l: "Adjust & Save Photo Crop Coordinates" }
+      ],
+      sidebarItems: [
+        { l: "Extract & Upload PDFs", sec: "tab-bulk", perm: "bulk_extract,bulk_save" },
+        { l: "Crop Coordinates", sec: "sec-bulk-crop", perm: "bulk_crop" }
+      ]
+    },
+    {
+      k: "records", tabId: "tab-records", icon: "🗂️", l: "2. Records & Exports",
+      subs: [
+        { k: "rec_view", l: "View & Search Student Records" },
+        { k: "rec_edit", l: "Edit Student Details" },
+        { k: "rec_delete", l: "Delete / Bulk Delete Records" },
+        { k: "rec_photo", l: "Change / Upload Student Photo" },
+        { k: "rec_face", l: "Generate Missing Face AI Data" },
+        { k: "rec_import", l: "Import Students Excel (.xlsx)" },
+        { k: "rec_export", l: "Export Records Excel & Photos ZIP" },
+        { k: "rec_idcards", l: "Generate & Print QR Student ID Cards" }
+      ],
+      sidebarItems: [
+        { l: "All Student Records", sec: "tab-records", perm: "rec_view,rec_edit,rec_delete,rec_photo,rec_face" },
+        { l: "Import / Export & ID Cards", sec: "tab-records", perm: "rec_import,rec_export,rec_idcards" }
+      ]
+    },
+    {
+      k: "fields", tabId: "tab-fields", icon: "📝", l: "3. Form / Labels Manager",
+      subs: [
+        { k: "fld_add", l: "Add New Fields (incl. File Picker)" },
+        { k: "fld_edit", l: "Edit Labels, Validation & Dependent Logic" },
+        { k: "fld_delete", l: "Delete Custom Fields" }
+      ],
+      sidebarItems: [
+        { l: "Manage Fields & File Picker", sec: "tab-fields", perm: "fld_add,fld_edit,fld_delete" }
+      ]
+    },
+    {
+      k: "theme", tabId: "tab-theme", icon: "🎨", l: "4. Form Theme & Design",
+      subs: [
+        { k: "thm_edit", l: "Edit Headings, Fonts, Colors & Presets" },
+        { k: "thm_media", l: "Upload / Remove Form Logo & Wallpaper" }
+      ],
+      sidebarItems: [
+        { l: "Theme & Live Preview", sec: "tab-theme", perm: "thm_edit,thm_media" }
+      ]
+    },
+    {
+      k: "settings", tabId: "tab-settings", icon: "⚙️", l: "5. Settings, Backup & Sheets",
+      subs: [
+        { k: "set_password", l: "Change Institute Admin Password" },
+        { k: "set_crop", l: "Save Default Crop Settings" },
+        { k: "set_backup", l: "Download Complete Institute Backup" },
+        { k: "set_sheets", l: "Manage & Clean Extra Google Sheets" }
+      ],
+      sidebarItems: [
+        { l: "Password & Crop", sec: "sec-set-pwd", perm: "set_password,set_crop" },
+        { l: "1-Click Full Backup", sec: "sec-set-backup", perm: "set_backup" },
+        { l: "Extra Sheets Cleaner", sec: "sec-set-sheets", perm: "set_sheets" }
+      ]
+    },
+    {
+      k: "tour", tabId: "tab-admin-tour", icon: "🚌", l: "6. Tour Groups & Leaders",
+      subs: [
+        { k: "tour_generate", l: "Auto-Generate Tour Groups" },
+        { k: "tour_edit", l: "Rename Teams, Move Students & Leaders" },
+        { k: "tour_save", l: "Save / Reset Tour Teams in Sheet" },
+        { k: "tour_export", l: "Export Team-Wise Excel" }
+      ],
+      sidebarItems: [
+        { l: "Generate & Edit Groups", sec: "tab-admin-tour", perm: "tour_generate,tour_edit,tour_save,tour_export" }
+      ]
+    },
+    {
+      k: "attendance", tabId: "tab-admin-att", icon: "⏱️", l: "7. Entry / Exit Register",
+      subs: [
+        { k: "att_mark", l: "Mark Individual Entry / Exit (IN/OUT)" },
+        { k: "att_bulk_team", l: "1-Click Full Team Bus Mode (IN/OUT)" },
+        { k: "att_report", l: "View & Export Logs / Out-Duration Report" },
+        { k: "att_delete", l: "Delete Entry / Exit Logs" }
+      ],
+      sidebarItems: [
+        { l: "Live Logs & Duration Report", sec: "tab-admin-att", perm: "att_report,att_delete" },
+        { l: "Open Entry/Exit Kiosk", action: "kiosk", perm: "att_mark,att_bulk_team" }
+      ]
+    },
+    {
+      k: "quiz", tabId: "tab-admin-quiz", icon: "🏆", l: "8. Advance HD Quiz Manager",
+      subs: [
+        { k: "qz_add_q", l: "Add New Questions (MCQ / Short Answer)" },
+        { k: "qz_edit_q", l: "Edit Question, Options, Correct Answer & Pts" },
+        { k: "qz_del_q", l: "Delete Questions" },
+        { k: "qz_upload_img", l: "Upload / Edit Question & Option Images" },
+        { k: "qz_settings", l: "Edit Quiz Settings, Skip-Block, Close Time & Fields" },
+        { k: "qz_create_del", l: "Create New Quiz / Delete Quiz" },
+        { k: "qz_start_stop", l: "Start / Stop Quiz & Stop All Attempts Now" },
+        { k: "qz_import_export", l: "Import / Export Quiz Excel Sheets" },
+        { k: "qz_results_view", l: "View & Export Quiz Results" },
+        { k: "qz_results_del", l: "Delete Quiz Results" }
+      ],
+      sidebarItems: [
+        { l: "Quiz Settings & Student Fields", sec: "sec-qz-settings", perm: "qz_settings,qz_create_del,qz_start_stop" },
+        { l: "Questions Bank (Add/Edit/Img)", sec: "sec-qz-questions", perm: "qz_add_q,qz_edit_q,qz_del_q,qz_upload_img,qz_import_export" },
+        { l: "Results & Leaderboard", sec: "sec-qz-results", perm: "qz_results_view,qz_results_del" }
+      ]
+    },
+    {
+      k: "forms", tabId: "tab-admin-forms", icon: "📋", l: "9. Custom Dynamic Forms",
+      subs: [
+        { k: "cf_create_edit", l: "Create / Edit Forms & Fields (incl. File Picker)" },
+        { k: "cf_delete", l: "Delete Custom Forms" },
+        { k: "cf_responses", l: "View & Export Form Responses" }
+      ],
+      sidebarItems: [
+        { l: "Forms Builder & Responses", sec: "tab-admin-forms", perm: "cf_create_edit,cf_delete,cf_responses" }
+      ]
+    },
+    {
+      k: "users", tabId: "tab-admin-users", icon: "🔐", l: "10. Portal, QR/Face & Staff",
+      subs: [
+        { k: "usr_portal_cfg", l: "Edit Portal Title, Menus, Headings & Lang" },
+        { k: "usr_qr_face_cfg", l: "Enable / Disable QR Scan & Face Scan" },
+        { k: "usr_guest_cfg", l: "Edit Guest View-Only & Privacy Masking" },
+        { k: "usr_manage_staff", l: "Add / Edit / Delete Staff & Permissions" }
+      ],
+      sidebarItems: [
+        { l: "Menus, Headings & Login Gate", sec: "sec-usr-portal", perm: "usr_portal_cfg" },
+        { l: "QR & Face Master Controls", sec: "sec-usr-scanners", perm: "usr_qr_face_cfg" },
+        { l: "Guest View-Only & Privacy", sec: "sec-usr-guest", perm: "usr_guest_cfg" },
+        { l: "Staff Users & Deep Access", sec: "sec-usr-staff", perm: "usr_manage_staff" }
+      ]
+    }
   ];
 
-  const ADMIN_OPT_META = [
-    { k: "canBulkUpload", l: "Bulk PDF Extract & Save" },
-    { k: "canExportExcel", l: "Export Records Excel" },
-    { k: "canExportPhotos", l: "Export Photos ZIP" },
-    { k: "canChangePhoto", l: "Change Student Photo" },
-    { k: "canEditRecords", l: "Edit Student Records" },
-    { k: "canDeleteRecords", l: "Delete Student Records" },
-    { k: "canGenerateFace", l: "Generate Missing Face AI" },
-    { k: "canEditLabels", l: "Edit Form Labels / Validation" },
-    { k: "canEditTheme", l: "Edit Form Theme / Logo / Bg" },
-    { k: "canChangePassword", l: "Change Super Admin Password" },
-    { k: "canGenerateTour", l: "Generate Tour Groups" },
-    { k: "canSaveTour", l: "Save Tour Groups to Sheet" },
-    { k: "canMarkAttendance", l: "Mark Entry / Exit (IN/OUT)" },
-    { k: "canExportLogs", l: "Export Entry / Exit Logs" },
-    { k: "canDeleteLogs", l: "Delete Entry / Exit Logs" },
-    { k: "canManageQuiz", l: "Create / Edit / Stop Quizzes" },
-    { k: "canImportExportQuiz", l: "Import / Export Quiz Sheets" },
-    { k: "canViewQuizResults", l: "View & Export Quiz Results" },
-    { k: "canDeleteQuizResults", l: "Delete Quiz Results" },
-    { k: "canManageForms", l: "Create / Edit Custom Forms" },
-    { k: "canManageUsers", l: "Manage Users & Portal Menus" }
+  const DEFAULT_QUIZ_STUDENT_FIELDS_UI = [
+    { key: "name", label: "Student Name", type: "text", options: "", required: true, editableAfterSync: false, system: true },
+    { key: "mobile", label: "Mobile Number", type: "text", options: "", required: false, editableAfterSync: true, system: true },
+    { key: "father_name", label: "Father's Name", type: "text", options: "", required: false, editableAfterSync: true, system: false }
   ];
 
   // Global State
@@ -1929,6 +2161,11 @@
       quizAllowPlay: true, quizShowLeaderboard: true, quizShowPrint: true,
       cformAllowSubmit: true,
       maskGuestMobile: false
+    },
+    scannerControls: {
+      faceEnabledGlobal: true, qrEnabledGlobal: true,
+      formFace: true, formQr: true, cformFace: true, cformQr: true,
+      attFace: true, attQr: true, quizFace: true, quizQr: true
     }
   };
   let currentLang = "hinglish";
@@ -1989,6 +2226,12 @@
   let quizTotalTimerInterval = null;
   let quizQTimeLeft = 30;
   let quizTotalSecLeft = 600;
+  let quizCloseTimerInterval = null;
+  let quizLivePollInterval = null;
+  let quizStudentFieldsDraft = [];
+  let activeAdminMenuKey = "";
+  let pendingMainFormFiles = {};
+  let pendingCustomFormFiles = {};
 
   // Custom Dynamic Forms State
   let customFormsList = [];
@@ -2234,13 +2477,50 @@
   function hasMenuPerm(menuKey) {
     if (!currentUser) return false;
     if (currentUser.isSuperAdmin) return true;
-    return Boolean(currentUser.permissions && currentUser.permissions.menus && currentUser.permissions.menus[menuKey]);
+    const menus = (currentUser.permissions && currentUser.permissions.menus) || {};
+    if (menus[menuKey]) return true;
+    // Also check if any sub-option under this menu is explicitly granted
+    const node = PERMISSION_TREE.find(m => m.k === menuKey);
+    if (node && currentUser.permissions && currentUser.permissions.options) {
+      return node.subs.some(s => Boolean(currentUser.permissions.options[s.k]));
+    }
+    return false;
   }
 
-  function hasOptPerm(optKey) {
+  function hasOptPerm(optKeyExpr) {
     if (!currentUser) return false;
     if (currentUser.isSuperAdmin) return true;
-    return Boolean(currentUser.permissions && currentUser.permissions.options && currentUser.permissions.options[optKey]);
+    if (!optKeyExpr) return true;
+    const opts = (currentUser.permissions && currentUser.permissions.options) || {};
+    return String(optKeyExpr).split(",").map(s => s.trim()).filter(Boolean).some(k => Boolean(opts[k]));
+  }
+
+  function isScannerAllowed(kind, moduleName) {
+    const mods = portalConfig.allowedModules || {};
+    const sc = Object.assign({
+      faceEnabledGlobal: true, qrEnabledGlobal: true,
+      formFace: true, formQr: true, cformFace: true, cformQr: true,
+      attFace: true, attQr: true, quizFace: true, quizQr: true
+    }, portalConfig.scannerControls || {});
+
+    if (kind === "face") {
+      if (mods.faceScan === false || sc.faceEnabledGlobal === false) return false;
+      if (moduleName === "form") {
+        if (sc.formFace === false) return false;
+        if (!currentUser && portalConfig.guestAccess && portalConfig.guestAccess.formAllowFaceScan === false) return false;
+      }
+      if (moduleName === "cform" && sc.cformFace === false) return false;
+      if (moduleName === "attendance" && sc.attFace === false) return false;
+      if (moduleName === "quiz" && sc.quizFace === false) return false;
+      return true;
+    } else {
+      if (mods.qrScan === false || sc.qrEnabledGlobal === false) return false;
+      if (moduleName === "form" && sc.formQr === false) return false;
+      if (moduleName === "cform" && sc.cformQr === false) return false;
+      if (moduleName === "attendance" && sc.attQr === false) return false;
+      if (moduleName === "quiz" && sc.quizQr === false) return false;
+      return true;
+    }
   }
 
   function applyUserPermissionsUI() {
@@ -2255,19 +2535,100 @@
       logoutBtn.classList.add("hidden");
     }
 
-    // Admin Tabs visibility based on menu permissions
-    document.querySelectorAll("#admin-tabs-bar .tab-btn").forEach(btn => {
-      const mk = btn.getAttribute("data-menu-key");
-      const allowed = currentUser ? hasMenuPerm(mk) : false;
-      btn.classList.toggle("hidden", !allowed);
-    });
+    // Update Sidebar Profile Card & Menu Tree
+    const sbName = document.getElementById("sb-user-name");
+    const sbRole = document.getElementById("sb-user-role");
+    const sbInst = document.getElementById("sb-user-inst");
+    if (currentUser) {
+      if (sbName) sbName.textContent = currentUser.fullName || currentUser.username;
+      if (sbRole) sbRole.textContent = currentUser.role || "Staff";
+      if (sbInst) sbInst.textContent = "@" + (ACTIVE_INST_ID || "portal");
+    }
+    renderAdminSidebar();
 
-    // Under-option button visibility inside Admin Panel
+    // Strict visibility of EVERY sub-option inside Admin Panel
     document.querySelectorAll("[data-perm-opt]").forEach(el => {
-      if (!currentUser) return;
+      if (!currentUser) {
+        // Keep public elements visible when logged out unless handled by guestAccess
+        if (el.closest("#view-admin")) el.classList.add("hidden");
+        return;
+      }
       const ok = hasOptPerm(el.getAttribute("data-perm-opt"));
       el.classList.toggle("hidden", !ok);
     });
+  }
+
+  function renderAdminSidebar() {
+    const container = document.getElementById("admin-sidebar-menu");
+    if (!container) return;
+    if (!currentUser) { container.innerHTML = ""; return; }
+
+    const allowedMenus = PERMISSION_TREE.filter(m => hasMenuPerm(m.k));
+    if (!allowedMenus.length) {
+      container.innerHTML = `<div class="small" style="padding:10px; color:#f87171;">Koi Admin Menu assigned nahi hai.</div>`;
+      return;
+    }
+
+    container.innerHTML = allowedMenus.map(m => {
+      const isOpen = (activeAdminMenuKey === m.k);
+      const visibleSubs = (m.sidebarItems || []).filter(si => !si.perm || hasOptPerm(si.perm));
+      return `
+        <div class="sb-group ${isOpen ? 'open' : ''}" id="sb-grp-${m.k}">
+          <button type="button" class="sb-main-btn ${isOpen ? 'active' : ''}" onclick="openAdminMenuFromSidebar('${m.k}')">
+            <span>${m.icon} ${escapeHtml(m.l)}</span>
+            <span style="font-size:10px; opacity:0.8;">${isOpen ? '▼' : '▶'}</span>
+          </button>
+          <div class="sb-sub-list">
+            ${visibleSubs.map(si => {
+              if (si.action === "kiosk") {
+                return `<button type="button" class="sb-sub-btn" onclick="switchMode('attendance'); closeAdminMobileSidebar();">↳ ${escapeHtml(si.l)}</button>`;
+              }
+              return `<button type="button" class="sb-sub-btn" onclick="openAdminSubSection('${m.k}','${m.tabId}','${si.sec}',this)">↳ ${escapeHtml(si.l)}</button>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function toggleAdminMobileSidebar() {
+    const sb = document.getElementById("admin-sidebar");
+    if (sb) sb.classList.toggle("mobile-open");
+  }
+  function closeAdminMobileSidebar() {
+    const sb = document.getElementById("admin-sidebar");
+    if (sb) sb.classList.remove("mobile-open");
+  }
+
+  function openAdminMenuFromSidebar(menuKey) {
+    const node = PERMISSION_TREE.find(m => m.k === menuKey);
+    if (!node) return;
+    if (!hasMenuPerm(menuKey)) {
+      return showPopup("err", "Access Denied!", "Aapko is menu ki permission nahi hai.");
+    }
+    activeAdminMenuKey = menuKey;
+    openTab(node.tabId, menuKey);
+    renderAdminSidebar();
+    const crumb = document.getElementById("sb-active-crumb");
+    if (crumb) crumb.textContent = node.l;
+  }
+
+  function openAdminSubSection(menuKey, tabId, sectionId, btnEl) {
+    if (!hasMenuPerm(menuKey)) {
+      return showPopup("err", "Access Denied!", "Aapko is section ki permission nahi hai.");
+    }
+    activeAdminMenuKey = menuKey;
+    openTab(tabId, menuKey);
+    renderAdminSidebar();
+    closeAdminMobileSidebar();
+    if (sectionId && sectionId !== tabId) {
+      setTimeout(() => {
+        const target = document.getElementById(sectionId);
+        if (target && !target.classList.contains("hidden")) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 80);
+    }
   }
 
   function applyPortalConfigUI() {
@@ -2330,9 +2691,15 @@
 
     toggle("form-viewonly-banner", !(isGuest && g.formViewOnly));
     toggle("btn-submit-form", isGuest && g.formViewOnly);
-    const faceBtn = document.getElementById("btn-form-face-scan");
-    const faceAllowed = !(portalConfig.allowedModules && portalConfig.allowedModules.faceScan === false);
-    if (faceBtn) faceBtn.classList.toggle("hidden", !faceAllowed || (isGuest && !g.formAllowFaceScan));
+    // Enforce Master QR & Face Scan Enable/Disable across EVERY module
+    toggle("btn-form-face-scan", !isScannerAllowed("face", "form"));
+    toggle("btn-form-qr-scan", !isScannerAllowed("qr", "form"));
+    toggle("btn-cform-face-scan", !isScannerAllowed("face", "cform"));
+    toggle("btn-cform-qr-scan", !isScannerAllowed("qr", "cform"));
+    toggle("btn-att-face-scan", !isScannerAllowed("face", "attendance"));
+    toggle("btn-att-qr-scan", !isScannerAllowed("qr", "attendance"));
+    toggle("btn-quiz-face-scan", !isScannerAllowed("face", "quiz"));
+    toggle("btn-quiz-qr-scan", !isScannerAllowed("qr", "quiz"));
 
     toggle("cform-viewonly-banner", !(isGuest && !g.cformAllowSubmit));
     toggle("btn-cform-submit", isGuest && !g.cformAllowSubmit);
@@ -2344,7 +2711,7 @@
     toggle("att-viewonly-banner", !(isGuest && g.attViewOnly));
     toggle("att-kiosk-card", isGuest && (!g.attShowKiosk || g.attViewOnly));
     toggle("att-roll-card", isGuest && !g.attShowRollCall);
-    toggle("att-bulk-team-bar", isGuest || !hasOptPerm("canMarkAttendance"));
+    toggle("att-bulk-team-bar", isGuest || !hasOptPerm("att_mark,att_bulk_team"));
     toggle("att-logs-card", isGuest && !g.attShowLogs);
     if (isGuest) toggle("att-export-btn", !g.attShowExport);
 
@@ -2358,6 +2725,7 @@
   function openLoginModal(targetMode, mandatory = false) {
     pendingPostLoginMode = targetMode || "admin";
     document.getElementById("login-err").textContent = "";
+    document.getElementById("login-username").value = "";
     document.getElementById("login-password").value = "";
     document.getElementById("login-modal-title").textContent = mandatory ? "Portal Login Required" : "Admin / Staff Login";
     document.getElementById("btn-close-login").classList.toggle("hidden", mandatory);
@@ -2608,31 +2976,49 @@
   }
 
   function openAdminAfterAuth() {
-    applyUserPermissionsUI();
     switchMode("admin");
-    // Auto-select first allowed admin tab
-    const firstAllowedBtn = Array.from(document.querySelectorAll("#admin-tabs-bar .tab-btn")).find(b => !b.classList.contains("hidden"));
-    if (firstAllowedBtn) {
-      firstAllowedBtn.click();
+    const firstAllowed = PERMISSION_TREE.find(m => hasMenuPerm(m.k));
+    if (firstAllowed) {
+      activeAdminMenuKey = firstAllowed.k;
+      applyUserPermissionsUI();
+      openTab(firstAllowed.tabId, firstAllowed.k);
+      renderAdminSidebar();
+      const crumb = document.getElementById("sb-active-crumb");
+      if (crumb) crumb.textContent = firstAllowed.l;
     } else {
-      showToast("Is user account ko koi Admin menu permission nahi mili hai.");
+      activeAdminMenuKey = "";
+      applyUserPermissionsUI();
+      document.querySelectorAll(".admin-tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById("admin-no-access-card").classList.remove("hidden");
+      showPopup("warn", "No Admin Access", "Aapke staff account ko koi bhi Admin Menu permission nahi mili hai.");
     }
   }
 
-  function openTab(tabId, btn) {
-    ["tab-bulk", "tab-records", "tab-fields", "tab-theme", "tab-settings", "tab-admin-tour", "tab-admin-att", "tab-admin-quiz", "tab-admin-forms", "tab-admin-users"]
-      .forEach(id => document.getElementById(id).classList.add("hidden"));
-    document.getElementById(tabId).classList.remove("hidden");
-    document.querySelectorAll("#admin-tabs-bar .tab-btn").forEach(b => b.classList.remove("active"));
-    if (btn) btn.classList.add("active");
+  function openTab(tabId, menuKey) {
+    document.querySelectorAll(".admin-tab-panel").forEach(p => p.classList.add("hidden"));
+    const noAcc = document.getElementById("admin-no-access-card");
+    const node = PERMISSION_TREE.find(m => m.tabId === tabId || m.k === menuKey);
+    const resolvedKey = menuKey || (node ? node.k : "");
 
-    if (tabId === "tab-records") loadAllRecords();
+    if (!currentUser || (resolvedKey && !hasMenuPerm(resolvedKey))) {
+      if (noAcc) noAcc.classList.remove("hidden");
+      return;
+    }
+    if (noAcc) noAcc.classList.add("hidden");
+    const panel = document.getElementById(tabId);
+    if (panel) panel.classList.remove("hidden");
+    applyUserPermissionsUI();
+
+    if (tabId === "tab-records" && hasOptPerm("rec_view,rec_edit,rec_delete,rec_photo,rec_face,rec_import,rec_export,rec_idcards")) loadAllRecords();
     if (tabId === "tab-fields") renderFieldsEditor();
     if (tabId === "tab-theme") populateThemeInputs(currentTheme);
-    if (tabId === "tab-settings") loadSheetsSummaryAdmin();
+    if (tabId === "tab-settings" && hasOptPerm("set_sheets")) loadSheetsSummaryAdmin();
     if (tabId === "tab-admin-tour") loadTourData();
     if (tabId === "tab-admin-att") loadAttendanceData();
-    if (tabId === "tab-admin-quiz") { loadQuizSystem(false); loadQuizResultsAdmin(); }
+    if (tabId === "tab-admin-quiz") {
+      loadQuizSystem(false);
+      if (hasOptPerm("qz_results_view,qz_results_del")) loadQuizResultsAdmin();
+    }
     if (tabId === "tab-admin-forms") loadCustomForms();
     if (tabId === "tab-admin-users") loadUsersAndPortalConfigAdmin();
   }
@@ -2745,7 +3131,7 @@
         inputHtml = `<div class="aadhaar-row">
           <input type="text" id="fld_aadhaar" name="aadhaar" maxlength="14" placeholder="12-digit Aadhaar Number" oninput="handleAadhaarTyping(this.value); ${depEvt}" onblur="checkSingleFieldUI('aadhaar')" />
           <button type="button" id="btn-form-face-scan" class="btn" onclick="openFaceScanModal('form')">Face Scan</button>
-          <button type="button" class="btn btn-teal" onclick="openQrScanModal('form')">📷 QR</button>
+          <button type="button" id="btn-form-qr-scan" class="btn btn-teal" onclick="openQrScanModal('form')">📷 QR</button>
         </div>`;
       } else if (f.type === "textarea") {
         inputHtml = `<textarea id="fld_${f.key}" name="${f.key}" rows="3" oninput="${depEvt}" onblur="checkSingleFieldUI('${f.key}')"></textarea>`;
@@ -2757,6 +3143,13 @@
         </select>`;
       } else if (f.type === "checkbox") {
         inputHtml = `<label class="chk-row"><input type="checkbox" id="fld_${f.key}" class="chk" onchange="${depEvt}; checkSingleFieldUI('${f.key}')" /> ${escapeHtml(f.options || "Yes / Agree")}</label>`;
+      } else if (f.type === "file") {
+        const acc = (f.options || "").trim();
+        inputHtml = `<div class="file-picker-box">
+          <input type="file" id="fld_file_${f.key}" ${acc ? `accept="${escapeHtml(acc)}"` : ""} onchange="handleFormFilePicked('main','${f.key}',this)" />
+          <input type="hidden" id="fld_${f.key}" name="${f.key}" />
+          <div id="fprev_main_${f.key}" class="small" style="margin-top:5px;">Max 5MB ${acc ? `(${escapeHtml(acc)})` : "(Photo / PDF / Doc)"}</div>
+        </div>`;
       } else {
         inputHtml = `<input type="${f.type}" id="fld_${f.key}" name="${f.key}" oninput="${depEvt}" onblur="checkSingleFieldUI('${f.key}')" />`;
       }
@@ -2791,8 +3184,9 @@
     document.getElementById("sync-status").innerHTML = "";
     document.getElementById("form-photo-box").classList.add("hidden");
     document.getElementById("form-team-badge").classList.add("hidden");
+    pendingMainFormFiles = {};
     lastSyncedAadhaar = "";
-    evaluateDependentVisibility(formFields, "fld_");
+    renderPublicForm();
   }
 
   async function handleAadhaarTyping(val) {
@@ -2857,11 +3251,20 @@
     const btn = document.getElementById("btn-submit-form");
     btn.disabled = true; btn.textContent = "Saving...";
     try {
+      for (const fk of Object.keys(pendingMainFormFiles)) {
+        const fObj = pendingMainFormFiles[fk];
+        if (!fObj || !fObj.dataUrl) continue;
+        showLoader(`Uploading ${fObj.name}...`);
+        const up = await callServer("uploadFormFile", fObj.name, fObj.dataUrl);
+        payload[fk] = up.url;
+      }
+      hideLoader();
       const res = await callServer("saveRecord", payload);
       btn.disabled = false; btn.textContent = "Submit / Update Form";
       showPopup("ok", res.action === "updated" ? "Record Updated!" : "Form Submitted!", res.action === "updated" ? "Aapka record successfully update ho gaya hai." : "Aapka form successfully submit ho gaya hai.");
       resetPublicForm();
     } catch (err) {
+      hideLoader();
       btn.disabled = false; btn.textContent = "Submit / Update Form";
       showPopup("err", "Error", "Error: " + err.message);
     }
@@ -2875,7 +3278,7 @@
         <td><input style="min-width:120px;" value="${escapeHtml(f.label)}" onchange="formFields[${idx}].label=this.value" /></td>
         <td>
           <select style="min-width:85px;" onchange="formFields[${idx}].type=this.value" ${f.key === "aadhaar" ? "disabled" : ""}>
-            ${["text", "number", "date", "textarea", "select", "checkbox"].map(t => `<option value="${t}" ${f.type === t ? "selected" : ""}>${t}</option>`).join("")}
+            ${["text", "number", "date", "textarea", "select", "checkbox", "file"].map(t => `<option value="${t}" ${f.type === t ? "selected" : ""}>${t === "file" ? "file (File Picker)" : t}</option>`).join("")}
           </select>
         </td>
         <td><input style="min-width:105px;" value="${escapeHtml(f.options)}" placeholder="Opt1,Opt2" onchange="formFields[${idx}].options=this.value" /></td>
@@ -2987,7 +3390,7 @@
         <td><input style="min-width:120px;" value="${escapeHtml(f.label)}" onchange="editingCustomForm.fields[${idx}].label=this.value" /></td>
         <td>
           <select style="min-width:85px;" onchange="editingCustomForm.fields[${idx}].type=this.value">
-            ${["text", "number", "date", "textarea", "select", "checkbox"].map(t => `<option value="${t}" ${f.type === t ? "selected" : ""}>${t}</option>`).join("")}
+            ${["text", "number", "date", "textarea", "select", "checkbox", "file"].map(t => `<option value="${t}" ${f.type === t ? "selected" : ""}>${t === "file" ? "file (File Picker)" : t}</option>`).join("")}
           </select>
         </td>
         <td><input style="min-width:105px;" value="${escapeHtml(f.options || "")}" placeholder="Opt1,Opt2" onchange="editingCustomForm.fields[${idx}].options=this.value" /></td>
@@ -3064,7 +3467,7 @@
         head.innerHTML = ""; body.innerHTML = `<tr><td class="small">Abhi koi response nahi aaya hai.</td></tr>`; return;
       }
       head.innerHTML = `<tr>${res.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr>`;
-      body.innerHTML = res.rows.map(r => `<tr>${res.headers.map(h => `<td>${escapeHtml(r[h] || "")}</td>`).join("")}</tr>`).join("");
+      body.innerHTML = res.rows.map(r => `<tr>${res.headers.map(h => { const v = String(r[h] || ""); return `<td>${v.startsWith("https://drive.google.com/") ? `<a href="${escapeHtml(v)}" target="_blank" class="btn btn-outline btn-sm" style="text-decoration:none;">📎 View File</a>` : escapeHtml(v)}</td>`; }).join("")}</tr>`).join("");
     } catch (err) { showPopup("err", "Error", "Error: " + err.message); }
   }
 
@@ -3100,6 +3503,7 @@
     document.getElementById("cform-sync-msg").textContent = "";
     document.getElementById("cform-aadhaar-sync").value = "";
 
+    pendingCustomFormFiles = {};
     const container = document.getElementById("cform-fields-container");
     container.innerHTML = "";
     (frm.fields || []).forEach(f => {
@@ -3116,6 +3520,13 @@
         inp = `<select id="cfld_${f.key}" onchange="${depEvt}"><option value="">-- Select --</option>${opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}</select>`;
       } else if (f.type === "checkbox") {
         inp = `<label class="chk-row"><input type="checkbox" id="cfld_${f.key}" class="chk" onchange="${depEvt}" /> ${escapeHtml(f.options || "Yes")}</label>`;
+      } else if (f.type === "file") {
+        const acc = (f.options || "").trim();
+        inp = `<div class="file-picker-box">
+          <input type="file" id="cfld_file_${f.key}" ${acc ? `accept="${escapeHtml(acc)}"` : ""} onchange="handleFormFilePicked('cform','${f.key}',this)" />
+          <input type="hidden" id="cfld_${f.key}" />
+          <div id="fprev_cform_${f.key}" class="small" style="margin-top:5px;">Max 5MB ${acc ? `(${escapeHtml(acc)})` : "(Photo / PDF / Doc)"}</div>
+        </div>`;
       } else {
         inp = `<input type="${f.type}" id="cfld_${f.key}" oninput="${depEvt}" />`;
       }
@@ -3173,13 +3584,21 @@
     const btn = document.getElementById("btn-cform-submit");
     btn.disabled = true; btn.textContent = "Submitting...";
     try {
+      for (const fk of Object.keys(pendingCustomFormFiles)) {
+        const fObj = pendingCustomFormFiles[fk];
+        if (!fObj || !fObj.dataUrl) continue;
+        showLoader(`Uploading ${fObj.name}...`);
+        const up = await callServer("uploadFormFile", fObj.name, fObj.dataUrl);
+        payload[fk] = up.url;
+      }
+      hideLoader();
       await callServer("submitCustomFormResponse", activePublicCustomFormId, payload);
       showPopup("ok", "Form Submitted!", "Aapka form response successfully save ho gaya hai.");
       document.getElementById("cform-dynamic-form").reset();
       document.getElementById("cform-aadhaar-sync").value = "";
       document.getElementById("cform-sync-msg").textContent = "";
       evaluateDependentVisibility(fields, "cfld_");
-    } catch (err) { showPopup("err", "Error", "Submit Error: " + err.message); }
+    } catch (err) { hideLoader(); showPopup("err", "Error", "Submit Error: " + err.message); }
     btn.disabled = false; btn.textContent = "Submit Form";
   }
 
@@ -3565,7 +3984,7 @@
   }
 
   async function quickMarkRollCall(aadhaar, action, btnEl) {
-    if (currentUser && !hasOptPerm("canMarkAttendance")) return showPopup("err", "Error", "Aapko Entry/Exit mark karne ki permission nahi hai.");
+    if (currentUser && !hasOptPerm("att_mark,att_bulk_team")) return showPopup("err", "Error", "Aapko Entry/Exit mark karne ki permission nahi hai.");
     const stu = attData.students.find(s => s.aadhaar === aadhaar);
     if (!stu) return;
     if (stu.lastAction === action) {
@@ -3678,7 +4097,7 @@
       renderPagerHtml("att-logs-pager", filtered.length, attLogPage, attLogPageSize, "attLog");
     }
 
-    const canDelLog = !currentUser || hasOptPerm("canDeleteLogs");
+    const canDelLog = !currentUser || hasOptPerm("att_delete");
     tbody.innerHTML = pageSlice.map(l => {
       const badge = l.action === "CHECK-OUT" ? `<span class="badge badge-err" style="margin:0;">CHECK-OUT</span>` : `<span class="badge badge-ok" style="margin:0;">CHECK-IN</span>`;
       const waBtn = l.mobile ? `<button type="button" class="btn btn-wa btn-sm" title="WhatsApp Alert" onclick="sendLogWhatsApp('${escapeHtml(l.mobile)}','${escapeHtml(l.name)}','${escapeHtml(l.action)}','${escapeHtml(l.timestamp)}','${escapeHtml(l.purpose)}')">💬</button>` : "";
@@ -3770,10 +4189,41 @@
     document.getElementById("quiz-ui-title").textContent = cur.title;
     document.getElementById("quiz-ui-subtitle").textContent = cur.subtitle || "1 Question • 4 Options / Short Answer";
     document.getElementById("quiz-q-count-pill").textContent = `${effCnt} Qs • ${tLabel}`;
+    const closeClosed = cur.closeAt && !isNaN(Date.parse(cur.closeAt)) && Date.now() > Date.parse(cur.closeAt);
+    const closeHtml = cur.closeAt ? ` | Close: <strong style="color:${closeClosed ? '#f87171' : '#fde047'};">${escapeHtml(cur.closeAt.replace('T', ' '))}</strong>` : "";
     document.getElementById("quiz-rules-summary").innerHTML =
-      `Questions: <strong>${effCnt}</strong> | Timer: <strong>${tLabel}</strong> | Passing: <strong>${cur.passPercent}%</strong> | Instant Feedback: <strong>${cur.instantFeedback ? "ON" : "OFF"}</strong>`;
+      `Questions: <strong>${effCnt}</strong> | Timer: <strong>${tLabel}</strong> | Passing: <strong>${cur.passPercent}%</strong> | Skip: <strong>${cur.preventSkip ? "Blocked 🚫" : "Allowed"}</strong>${closeHtml}`;
 
+    renderQuizDynamicStudentFields(cur);
+    const startBtn = document.getElementById("btn-start-hd-quiz");
+    if (startBtn) {
+      startBtn.disabled = Boolean(closeClosed);
+      startBtn.textContent = closeClosed ? "⏰ Quiz Closed (Time Over)" : tr("btn_start_quiz");
+    }
     loadPublicQuizLeaderboard(cur.quizId);
+  }
+
+  function getActiveQuizStudentFields(meta) {
+    return (meta && Array.isArray(meta.studentFields) && meta.studentFields.length)
+      ? meta.studentFields
+      : DEFAULT_QUIZ_STUDENT_FIELDS_UI;
+  }
+
+  function renderQuizDynamicStudentFields(meta) {
+    const box = document.getElementById("quiz-dynamic-student-fields");
+    if (!box) return;
+    const fields = getActiveQuizStudentFields(meta);
+    box.innerHTML = fields.map(f => {
+      const reqStar = f.required ? `<span class="req">*</span>` : "";
+      let inp = "";
+      if (f.type === "select") {
+        const opts = (f.options || "").split(",").map(s => s.trim()).filter(Boolean);
+        inp = `<select id="qzf_${escapeHtml(f.key)}"><option value="">-- Select --</option>${opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}</select>`;
+      } else {
+        inp = `<input type="${escapeHtml(f.type || 'text')}" id="qzf_${escapeHtml(f.key)}" placeholder="${escapeHtml(f.label)}" />`;
+      }
+      return `<div class="form-group"><label>${escapeHtml(f.label)}${reqStar}</label>${inp}</div>`;
+    }).join("");
   }
 
   function pickPublicQuiz(qid) {
@@ -3795,7 +4245,7 @@
     tb.innerHTML = list.map((r, i) => {
       const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1);
       return detailed
-        ? `<tr><td><strong>${medal}</strong></td><td><strong>${escapeHtml(r.name)}</strong></td><td class="small">${escapeHtml(r.teamTitle || "-")}</td><td><strong>${r.score}/${r.total}</strong> (${r.percent}%)</td><td><span class="badge ${r.status === 'PASS' ? 'badge-ok' : 'badge-err'}" style="margin:0;">${escapeHtml(r.status)}</span></td><td class="small">${r.timeTakenSec}s</td></tr>`
+        ? `<tr><td><strong>${medal}</strong></td><td><strong>${escapeHtml(r.name)}</strong>${formatQuizExtraMini(r.extraDetails)}</td><td class="small">${escapeHtml(r.teamTitle || "-")}</td><td><strong>${r.score}/${r.total}</strong> (${r.percent}%)</td><td><span class="badge ${r.status === 'PASS' ? 'badge-ok' : 'badge-err'}" style="margin:0;">${escapeHtml(r.status)}</span></td><td class="small">${r.timeTakenSec}s</td></tr>`
         : `<tr><td><strong>${medal}</strong></td><td><strong>${escapeHtml(r.name)}</strong><div class="small">${escapeHtml(r.teamTitle || "")}</div></td><td><strong>${r.score}/${r.total}</strong> (${r.percent}%)</td><td class="small">${r.timeTakenSec}s</td></tr>`;
     }).join("");
   }
@@ -3806,15 +4256,33 @@
     try {
       const res = await callServer("lookupByAadhaar", clean);
       if (res.found) {
-        quizPlayer = { aadhaar: clean, name: res.data.name || "", mobile: res.data.mobile || "", teamTitle: (res.team && res.team.teamTitle) || "" };
-        document.getElementById("quiz-name-input").value = quizPlayer.name;
-        document.getElementById("quiz-mobile-input").value = quizPlayer.mobile;
+        const meta = quizQuizzes.find(q => q.quizId === selectedPublicQuizId);
+        const fields = getActiveQuizStudentFields(meta);
+        quizPlayer = { aadhaar: clean, name: res.data.name || "", mobile: res.data.mobile || "", teamTitle: (res.team && res.team.teamTitle) || "", extraDetails: {} };
+
+        fields.forEach(f => {
+          const el = document.getElementById("qzf_" + f.key);
+          if (!el) return;
+          const syncedVal = (res.data[f.key] || "").trim();
+          if (syncedVal) {
+            el.value = syncedVal;
+            const shouldLock = (f.editableAfterSync === false);
+            if (el.tagName === "SELECT") el.disabled = shouldLock;
+            else el.readOnly = shouldLock;
+            el.classList.toggle("locked-field", shouldLock);
+          } else {
+            if (el.tagName === "SELECT") el.disabled = false;
+            else el.readOnly = false;
+            el.classList.remove("locked-field");
+          }
+        });
+
         document.getElementById("quiz-stu-verified-name").textContent = `Verified: ${quizPlayer.name}`;
         document.getElementById("quiz-stu-verified-team").textContent = quizPlayer.teamTitle ? `Team: ${quizPlayer.teamTitle}` : "Registered Student";
         const ph = document.getElementById("quiz-stu-photo");
         if (res.photoPreview) { ph.src = res.photoPreview; ph.classList.remove("hidden"); } else ph.classList.add("hidden");
         document.getElementById("quiz-stu-preview").classList.remove("hidden");
-        showToast("Student verified! Ab Start HD Quiz click karein.");
+        showToast("Student synced! Khali ya editable fields update karke Start Quiz dabayein.");
       }
     } catch (e) {}
   }
@@ -3825,10 +4293,23 @@
     const meta = quizQuizzes.find(q => q.quizId === selectedPublicQuizId);
     if (!meta || !meta.active) { errEl.textContent = "Yeh Quiz abhi active nahi hai."; return; }
 
-    const name = document.getElementById("quiz-name-input").value.trim();
     const aadhaar = document.getElementById("quiz-aadhaar-input").value.replace(/\D/g, "");
-    const mobile = document.getElementById("quiz-mobile-input").value.trim();
-    if (!name) { errEl.textContent = "Kripya apna Naam dalein ya Aadhaar/Face Scan karein."; return; }
+    const sFields = getActiveQuizStudentFields(meta);
+    const extraDetails = {};
+    for (const f of sFields) {
+      const el = document.getElementById("qzf_" + f.key);
+      const val = el ? String(el.value || "").trim() : "";
+      if (f.required && !val) {
+        errEl.textContent = `Kripya "${f.label}" bharna zaroori hai.`;
+        if (el) el.focus();
+        return;
+      }
+      extraDetails[f.key] = val;
+    }
+    const name = extraDetails.name || quizPlayer.name || "";
+    const mobile = extraDetails.mobile || quizPlayer.mobile || "";
+    if (!name) { errEl.textContent = "Kripya apna Naam dalein ya Aadhaar/Face/QR Scan karein."; return; }
+    quizPlayer.extraDetails = extraDetails;
 
     if ((meta.oneAttemptOnly || meta.maxAttempts > 0) && aadhaar.length !== 12 && mobile.replace(/\D/g, "").length < 10) {
       errEl.textContent = "Attempt limit wale quiz ke liye Aadhaar Number ya Mobile Number bharna zaroori hai.";
@@ -3879,12 +4360,54 @@
     } else {
       document.getElementById("quiz-total-timer-badge").classList.add("hidden");
     }
+    startQuizCloseAndStopWatchdog(meta);
     renderCurrentQuizQuestion();
   }
 
   function stopAllQuizTimers() {
     if (quizQTimerInterval) { clearInterval(quizQTimerInterval); quizQTimerInterval = null; }
     if (quizTotalTimerInterval) { clearInterval(quizTotalTimerInterval); quizTotalTimerInterval = null; }
+    if (quizCloseTimerInterval) { clearInterval(quizCloseTimerInterval); quizCloseTimerInterval = null; }
+    if (quizLivePollInterval) { clearInterval(quizLivePollInterval); quizLivePollInterval = null; }
+  }
+
+  function startQuizCloseAndStopWatchdog(meta) {
+    const closeBadge = document.getElementById("quiz-close-badge");
+    if (meta.closeAt && !isNaN(Date.parse(meta.closeAt))) {
+      const closeMs = Date.parse(meta.closeAt);
+      closeBadge.classList.remove("hidden");
+      const updateCloseTick = () => {
+        const remSec = Math.floor((closeMs - Date.now()) / 1000);
+        if (remSec <= 0) {
+          closeBadge.textContent = "CLOSED!";
+          stopAllQuizTimers();
+          showToast("⏰ Quiz Close Time pura ho gaya — Auto-Submitting...", "err");
+          finishHDQuiz(true, "Quiz Close Time pura hone par auto-submit ho gaya.");
+          return;
+        }
+        const h = Math.floor(remSec / 3600);
+        const m = Math.floor((remSec % 3600) / 60);
+        const s = remSec % 60;
+        closeBadge.textContent = h > 0 ? `Closes: ${h}h ${m}m ${s}s` : `Closes: ${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        closeBadge.classList.toggle("timer-low", remSec <= 60);
+      };
+      updateCloseTick();
+      quizCloseTimerInterval = setInterval(updateCloseTick, 1000);
+    } else if (closeBadge) {
+      closeBadge.classList.add("hidden");
+    }
+
+    // Live Poll every 20s to catch Admin 'Stop All Attempts Now'
+    quizLivePollInterval = setInterval(async () => {
+      try {
+        const st = await callServer("checkQuizLiveStatus", meta.quizId);
+        if (st && st.closed) {
+          stopAllQuizTimers();
+          showToast(st.reason || "Quiz stopped by Admin — Auto-Submitting...", "err");
+          finishHDQuiz(true, st.reason || "Admin ne Quiz stop kar diya — aapka attempt auto-submit ho gaya.");
+        }
+      } catch (e) {}
+    }, 20000);
   }
 
   function startTotalQuizTimer(minutes) {
@@ -3903,7 +4426,7 @@
       if (quizTotalSecLeft <= 0) {
         stopAllQuizTimers();
         showToast("Time Up! Quiz auto-submit ho raha hai...");
-        finishHDQuiz();
+        finishHDQuiz(true, "Total Quiz Time khatam hone par auto-submit ho gaya.");
       }
     }, 1000);
   }
@@ -3930,7 +4453,7 @@
       if (quizQTimeLeft <= 0) {
         clearInterval(quizQTimerInterval); quizQTimerInterval = null;
         if (quizCurrIdx < quizPlayQuestions.length - 1) { quizCurrIdx++; renderCurrentQuizQuestion(); }
-        else finishHDQuiz();
+        else finishHDQuiz(true, "Question Time khatam hone par auto-submit ho gaya.");
       }
     }, 1000);
   }
@@ -4035,11 +4558,34 @@
     if (!quizPlayMeta.instantFeedback) showToast("Answer save ho gaya!");
   }
 
-  function jumpToQuizQuestion(idx) { quizCurrIdx = idx; renderCurrentQuizQuestion(); }
-  function quizPrevQuestion() { if (quizCurrIdx > 0) { quizCurrIdx--; renderCurrentQuizQuestion(); } }
-  function quizNextQuestion() { if (quizCurrIdx < quizPlayQuestions.length - 1) { quizCurrIdx++; renderCurrentQuizQuestion(); } }
+  function isCurrentQuestionAnswered() {
+    const q = quizPlayQuestions[quizCurrIdx];
+    return Boolean(q && quizAnswers[q.id] && String(quizAnswers[q.id]).trim() !== "");
+  }
 
-  async function finishHDQuiz() {
+  function jumpToQuizQuestion(idx) {
+    if (quizPlayMeta && quizPlayMeta.preventSkip && idx > quizCurrIdx && !isCurrentQuestionAnswered()) {
+      return showToast("Skip Blocked! Pehle is sawal ka jawab dein.", "err");
+    }
+    quizCurrIdx = idx; renderCurrentQuizQuestion();
+  }
+  function quizPrevQuestion() { if (quizCurrIdx > 0) { quizCurrIdx--; renderCurrentQuizQuestion(); } }
+  function quizNextQuestion() {
+    if (quizPlayMeta && quizPlayMeta.preventSkip && !isCurrentQuestionAnswered()) {
+      return showToast("Skip Blocked! Pehle is sawal ka jawab chunein ya likhein.", "err");
+    }
+    if (quizCurrIdx < quizPlayQuestions.length - 1) { quizCurrIdx++; renderCurrentQuizQuestion(); }
+  }
+
+  async function finishHDQuiz(isAutoSubmit = false, autoReason = "") {
+    if (!isAutoSubmit && quizPlayMeta && quizPlayMeta.preventSkip) {
+      const firstUnans = quizPlayQuestions.findIndex(q => !quizAnswers[q.id] || String(quizAnswers[q.id]).trim() === "");
+      if (firstUnans > -1) {
+        quizCurrIdx = firstUnans;
+        renderCurrentQuizQuestion();
+        return showPopup("warn", "Skip Not Allowed!", `Question #${firstUnans + 1} abhi unanswered hai. Skip blocked hone ke karan sabhi sawalon ka jawab dena zaroori hai.`);
+      }
+    }
     stopAllQuizTimers();
     const meta = quizPlayMeta;
     let earnedPts = 0, totalPts = 0, correctCnt = 0, wrongCnt = 0, skipCnt = 0;
@@ -4105,8 +4651,13 @@
       const saved = await callServer("submitQuizAttempt", {
         quizId: meta.quizId, aadhaar: quizPlayer.aadhaar, name: quizPlayer.name,
         mobile: quizPlayer.mobile, teamTitle: quizPlayer.teamTitle,
-        score: earnedPts, total: totalPts, timeTakenSec: timeSec
+        score: earnedPts, total: totalPts, timeTakenSec: timeSec,
+        isAutoSubmit: Boolean(isAutoSubmit),
+        extraDetails: quizPlayer.extraDetails || {}
       });
+      if (isAutoSubmit && autoReason) {
+        showPopup("warn", "Quiz Auto-Submitted!", autoReason);
+      }
       renderLeaderboardTable("quiz-result-leaderboard", saved.leaderboard || [], true);
       showToast("Quiz result Google Sheet me save ho gaya!");
     } catch (err) { showPopup("err", "Error", "Result Note: " + err.message); }
@@ -4163,6 +4714,10 @@
     document.getElementById("qz-shuffle").checked = Boolean(qz.shuffleQuestions);
     document.getElementById("qz-one-attempt").checked = Boolean(qz.oneAttemptOnly);
     document.getElementById("qz-active").checked = Boolean(qz.active);
+    document.getElementById("qz-prevent-skip").checked = Boolean(qz.preventSkip);
+    document.getElementById("qz-close-at").value = qz.closeAt || "";
+    quizStudentFieldsDraft = JSON.parse(JSON.stringify(getActiveQuizStudentFields(qz)));
+    renderQuizStudentFieldsEditor();
     document.getElementById("qz-show-score").checked = qz.showScore !== false;
     document.getElementById("qz-show-pct").checked = qz.showPercent !== false;
     document.getElementById("qz-show-review").checked = qz.showReview !== false;
@@ -4215,6 +4770,9 @@
       shuffleQuestions: document.getElementById("qz-shuffle").checked,
       oneAttemptOnly: document.getElementById("qz-one-attempt").checked,
       active: document.getElementById("qz-active").checked,
+      preventSkip: document.getElementById("qz-prevent-skip").checked,
+      closeAt: document.getElementById("qz-close-at").value.trim(),
+      studentFields: quizStudentFieldsDraft,
       showScore: document.getElementById("qz-show-score").checked,
       showPercent: document.getElementById("qz-show-pct").checked,
       showReview: document.getElementById("qz-show-review").checked,
@@ -4254,7 +4812,58 @@
     showToast("Is Quiz ka direct link copy ho gaya!");
   }
 
-  function renderImgCellInput(idx, field, val) {
+  function renderQuizStudentFieldsEditor() {
+    const tbody = document.getElementById("qz-student-fields-body");
+    if (!tbody) return;
+    tbody.innerHTML = quizStudentFieldsDraft.map((f, idx) => `
+      <tr>
+        <td><input style="min-width:90px;" value="${escapeHtml(f.key)}" ${f.system ? "disabled" : ""} onchange="quizStudentFieldsDraft[${idx}].key=this.value.trim().toLowerCase().replace(/\\s+/g,'_')" /></td>
+        <td><input style="min-width:120px;" value="${escapeHtml(f.label)}" onchange="quizStudentFieldsDraft[${idx}].label=this.value" /></td>
+        <td><select style="min-width:80px;" onchange="quizStudentFieldsDraft[${idx}].type=this.value">${["text","number","date","select"].map(t => `<option value="${t}" ${f.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></td>
+        <td><input style="min-width:100px;" value="${escapeHtml(f.options || "")}" placeholder="Opt1,Opt2" onchange="quizStudentFieldsDraft[${idx}].options=this.value" /></td>
+        <td style="text-align:center;"><input type="checkbox" class="chk" ${f.required ? "checked" : ""} ${f.key === "name" ? "disabled" : ""} onchange="quizStudentFieldsDraft[${idx}].required=this.checked" /></td>
+        <td style="text-align:center;"><input type="checkbox" class="chk" ${f.editableAfterSync !== false ? "checked" : ""} onchange="quizStudentFieldsDraft[${idx}].editableAfterSync=this.checked" /></td>
+        <td>${f.system ? `<span class="small">Sys</span>` : `<button type="button" class="btn btn-red btn-sm" onclick="quizStudentFieldsDraft.splice(${idx},1);renderQuizStudentFieldsEditor()">X</button>`}</td>
+      </tr>
+    `).join("");
+  }
+
+  function addQuizStudentFieldRow() {
+    quizStudentFieldsDraft.push({
+      key: "qfield_" + (quizStudentFieldsDraft.length + 1), label: "New Field (e.g. Roll No / Batch)",
+      type: "text", options: "", required: false, editableAfterSync: true, system: false
+    });
+    renderQuizStudentFieldsEditor();
+  }
+
+  async function stopAllQuizAttemptsAdmin() {
+    if (!selectedAdminQuizId) return;
+    if (!hasOptPerm("qz_start_stop")) return showPopup("err", "Access Denied", "Aapko Quiz stop karne ki permission nahi hai.");
+    const ok = await showConfirm(
+      "Stop All Quiz Attempts Now?",
+      `Kya aap Quiz "${selectedAdminQuizId}" ke sabhi chal rahe attempts turant band karna chahte hain?\nJo students abhi quiz de rahe hain unka paper automatically submit ho jayega.`,
+      "Stop All Now",
+      true
+    );
+    if (!ok) return;
+    showLoader("Stopping all quiz attempts...");
+    try {
+      await callServer("stopAllQuizAttempts", selectedAdminQuizId);
+      hideLoader();
+      await loadQuizSystem(false);
+      await showPopup("ok", "All Attempts Stopped!", "Quiz band kar diya gaya hai — sabhi live students ka attempt auto-submit ho jayega.");
+    } catch (err) {
+      hideLoader();
+      await showPopup("err", "Error", err.message);
+    }
+  }
+
+  function renderImgCellInput(idx, field, val, canUploadImg) {
+    if (!canUploadImg) {
+      return val
+        ? `<div class="small" style="margin-top:3px; color:#94a3b8;">🖼️ Img Set (🔒 Locked)</div>`
+        : `<div class="small" style="margin-top:3px; color:#f87171;">🔒 No Img Access</div>`;
+    }
     return `<div style="display:flex; gap:3px; margin-top:4px; align-items:center;">
       <input style="font-size:11px; padding:4px 6px;" value="${escapeHtml(val || "")}" placeholder="Img URL" onchange="quizAdminQuestions[${idx}].${field}=this.value" />
       <label class="btn btn-outline btn-sm" style="margin:0; padding:3px 6px; cursor:pointer;" title="Upload Image">Img<input type="file" accept="image/*" style="display:none;" onchange="uploadQuizCellImg(event,${idx},'${field}')" /></label>
@@ -4262,6 +4871,10 @@
   }
 
   async function uploadQuizCellImg(e, idx, field) {
+    if (!hasOptPerm("qz_upload_img")) {
+      e.target.value = "";
+      return showPopup("err", "Access Denied!", "Aapko Quiz Image upload karne ki permission nahi hai.");
+    }
     const file = e.target.files[0];
     if (!file) return;
     showToast("Quiz image upload ho rahi hai...");
@@ -4273,51 +4886,65 @@
       quizAdminQuestions[idx][field] = out.url;
       renderAdminQuizQuestionsTable();
       showToast("Image upload ho gayi! Save All Questions zaroor dabayein.");
-    } catch (err) { showPopup("err", "Error", "Image Upload Error: " + err.message); }
+    } catch (err) { showPopup("err", "Access Denied / Error", err.message); }
     e.target.value = "";
   }
 
   function renderAdminQuizQuestionsTable() {
     const tbody = document.getElementById("admin-quiz-questions-body");
     if (!tbody) return;
+    const canAdd = hasOptPerm("qz_add_q");
+    const canEdit = hasOptPerm("qz_edit_q");
+    const canDel = hasOptPerm("qz_del_q");
+    const canImg = hasOptPerm("qz_upload_img");
+
+    const noteEl = document.getElementById("qz-qbank-perm-note");
+    if (noteEl && currentUser && !currentUser.isSuperAdmin) {
+      noteEl.innerHTML = `Your Quiz Access: Add=<strong>${canAdd ? "✅" : "❌"}</strong> | Edit=<strong>${canEdit ? "✅" : "❌"}</strong> | Delete=<strong>${canDel ? "✅" : "❌"}</strong> | Image Upload=<strong>${canImg ? "✅" : "❌"}</strong>`;
+    }
+
     if (!quizAdminQuestions.length) {
-      tbody.innerHTML = `<tr><td colspan="11" class="small">Is quiz me koi question nahi hai. '+ Add MCQ', '+ Add Short Ans', ya 'Import / Update Sheet' use karein.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11" class="small">Is quiz me koi question nahi hai.</td></tr>`;
       return;
     }
-    tbody.innerHTML = quizAdminQuestions.map((q, idx) => `
+    tbody.innerHTML = quizAdminQuestions.map((q, idx) => {
+      const rowEditable = Boolean(canEdit || (q._isNew && canAdd));
+      const dis = rowEditable ? "" : "disabled";
+      return `
       <tr>
-        <td><input style="width:68px; font-size:11.5px;" value="${escapeHtml(q.id)}" onchange="quizAdminQuestions[${idx}].id=this.value.trim()" /></td>
+        <td><input style="width:68px; font-size:11.5px;" value="${escapeHtml(q.id)}" ${dis} onchange="quizAdminQuestions[${idx}].id=this.value.trim()" /></td>
         <td>
-          <select style="width:76px; font-size:11.5px;" onchange="quizAdminQuestions[${idx}].type=this.value;renderAdminQuizQuestionsTable()">
+          <select style="width:76px; font-size:11.5px;" ${dis} onchange="quizAdminQuestions[${idx}].type=this.value;renderAdminQuizQuestionsTable()">
             <option value="MCQ" ${q.type !== "SHORT" ? "selected" : ""}>MCQ</option>
             <option value="SHORT" ${q.type === "SHORT" ? "selected" : ""}>SHORT</option>
           </select>
         </td>
         <td style="min-width:190px;">
-          <textarea rows="2" onchange="quizAdminQuestions[${idx}].question=this.value">${escapeHtml(q.question)}</textarea>
-          ${renderImgCellInput(idx, "qImg", q.qImg)}
+          <textarea rows="2" ${dis} onchange="quizAdminQuestions[${idx}].question=this.value">${escapeHtml(q.question)}</textarea>
+          ${renderImgCellInput(idx, "qImg", q.qImg, canImg && rowEditable)}
         </td>
-        <td style="min-width:125px;">${q.type === "SHORT" ? `<span class="small">N/A (Short)</span>` : `<input value="${escapeHtml(q.a)}" placeholder="Opt A" onchange="quizAdminQuestions[${idx}].a=this.value" />${renderImgCellInput(idx, "aImg", q.aImg)}`}</td>
-        <td style="min-width:125px;">${q.type === "SHORT" ? `<span class="small">-</span>` : `<input value="${escapeHtml(q.b)}" placeholder="Opt B" onchange="quizAdminQuestions[${idx}].b=this.value" />${renderImgCellInput(idx, "bImg", q.bImg)}`}</td>
-        <td style="min-width:125px;">${q.type === "SHORT" ? `<span class="small">-</span>` : `<input value="${escapeHtml(q.c)}" placeholder="Opt C" onchange="quizAdminQuestions[${idx}].c=this.value" />${renderImgCellInput(idx, "cImg", q.cImg)}`}</td>
-        <td style="min-width:125px;">${q.type === "SHORT" ? `<span class="small">-</span>` : `<input value="${escapeHtml(q.d)}" placeholder="Opt D" onchange="quizAdminQuestions[${idx}].d=this.value" />${renderImgCellInput(idx, "dImg", q.dImg)}`}</td>
+        <td style="min-width:125px;">${q.type === "SHORT" ? `<span class="small">N/A (Short)</span>` : `<input value="${escapeHtml(q.a)}" placeholder="Opt A" ${dis} onchange="quizAdminQuestions[${idx}].a=this.value" />${renderImgCellInput(idx, "aImg", q.aImg, canImg && rowEditable)}`}</td>
+        <td style="min-width:125px;">${q.type === "SHORT" ? `<span class="small">-</span>` : `<input value="${escapeHtml(q.b)}" placeholder="Opt B" ${dis} onchange="quizAdminQuestions[${idx}].b=this.value" />${renderImgCellInput(idx, "bImg", q.bImg, canImg && rowEditable)}`}</td>
+        <td style="min-width:125px;">${q.type === "SHORT" ? `<span class="small">-</span>` : `<input value="${escapeHtml(q.c)}" placeholder="Opt C" ${dis} onchange="quizAdminQuestions[${idx}].c=this.value" />${renderImgCellInput(idx, "cImg", q.cImg, canImg && rowEditable)}`}</td>
+        <td style="min-width:125px;">${q.type === "SHORT" ? `<span class="small">-</span>` : `<input value="${escapeHtml(q.d)}" placeholder="Opt D" ${dis} onchange="quizAdminQuestions[${idx}].d=this.value" />${renderImgCellInput(idx, "dImg", q.dImg, canImg && rowEditable)}`}</td>
         <td style="min-width:110px;">
           ${q.type === "SHORT"
-            ? `<input value="${escapeHtml(q.correct)}" placeholder="Ans1|Ans2" onchange="quizAdminQuestions[${idx}].correct=this.value" title="Multiple accepted answers separated by |" />`
-            : `<select onchange="quizAdminQuestions[${idx}].correct=this.value">${["A","B","C","D"].map(l => `<option value="${l}" ${String(q.correct).toUpperCase() === l ? "selected" : ""}>${l}</option>`).join("")}</select>`}
+            ? `<input value="${escapeHtml(q.correct)}" placeholder="Ans1|Ans2" ${dis} onchange="quizAdminQuestions[${idx}].correct=this.value" title="Multiple accepted answers separated by |" />`
+            : `<select ${dis} onchange="quizAdminQuestions[${idx}].correct=this.value">${["A","B","C","D"].map(l => `<option value="${l}" ${String(q.correct).toUpperCase() === l ? "selected" : ""}>${l}</option>`).join("")}</select>`}
         </td>
-        <td><input type="number" min="1" max="50" style="width:52px;" value="${q.points || 1}" onchange="quizAdminQuestions[${idx}].points=parseInt(this.value,10)||1" /></td>
-        <td style="text-align:center;"><input type="checkbox" class="chk" ${q.active !== false ? "checked" : ""} onchange="quizAdminQuestions[${idx}].active=this.checked" /></td>
-        <td><button type="button" class="btn btn-red btn-sm" onclick="quizAdminQuestions.splice(${idx},1);renderAdminQuizQuestionsTable()">X</button></td>
-      </tr>
-    `).join("");
+        <td><input type="number" min="1" max="50" style="width:52px;" value="${q.points || 1}" ${dis} onchange="quizAdminQuestions[${idx}].points=parseInt(this.value,10)||1" /></td>
+        <td style="text-align:center;"><input type="checkbox" class="chk" ${q.active !== false ? "checked" : ""} ${dis} onchange="quizAdminQuestions[${idx}].active=this.checked" /></td>
+        <td>${(canDel || q._isNew) ? `<button type="button" class="btn btn-red btn-sm" onclick="quizAdminQuestions.splice(${idx},1);renderAdminQuizQuestionsTable()">X</button>` : `<span class="small">🔒</span>`}</td>
+      </tr>`;
+    }).join("");
   }
 
   function addAdminQuizQRow(type) {
+    if (!hasOptPerm("qz_add_q")) return showPopup("err", "Access Denied!", "Aapko naya Question add karne ki permission nahi hai.");
     quizAdminQuestions.push({
       id: `${selectedAdminQuizId}_Q${quizAdminQuestions.length + 1}`, quizId: selectedAdminQuizId, type: type,
       question: "", qImg: "", a: "", aImg: "", b: "", bImg: "", c: "", cImg: "", d: "", dImg: "",
-      correct: type === "SHORT" ? "" : "A", points: 1, active: true
+      correct: type === "SHORT" ? "" : "A", points: 1, active: true, _isNew: true
     });
     renderAdminQuizQuestionsTable();
   }
@@ -4396,7 +5023,7 @@
       const tbody = document.getElementById("admin-quiz-results-body");
       if (!tbody) return;
       if (!quizResultsAll.length) { tbody.innerHTML = `<tr><td colspan="11" class="small">Abhi koi quiz result nahi hai.</td></tr>`; return; }
-      const canDelRes = !currentUser || hasOptPerm("canDeleteQuizResults");
+      const canDelRes = !currentUser || hasOptPerm("qz_results_del");
       tbody.innerHTML = quizResultsAll.map((r, i) => `
         <tr>
           <td><strong>${i + 1}</strong></td>
@@ -4418,7 +5045,7 @@
     if (!quizResultsAll.length) return showPopup("warn", "Notice", "Export karne ke liye koi result nahi hai.");
     const rows = quizResultsAll.map((r, i) => ({
       Rank: i + 1, Quiz: r.quizTitle, Timestamp: r.timestamp, Aadhaar: r.aadhaar, Name: r.name,
-      Team: r.teamTitle, Mobile: r.mobile, Score: r.score, Total: r.total, Percent: r.percent + "%", Status: r.status, Time_Sec: r.timeTakenSec
+      Team: r.teamTitle, Mobile: r.mobile, Score: r.score, Total: r.total, Percent: r.percent + "%", Status: r.status, Time_Sec: r.timeTakenSec, Extra_Details: r.extraDetails || ""
     }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Quiz_Results");
@@ -4468,6 +5095,7 @@
         </tr>`;
       }).join("");
 
+      populateScannerControlsCheckboxes();
       populateGuestAccessCheckboxes();
       renderUsersListTable();
     } catch (err) { showPopup("err", "Load Error", err.message); }
@@ -4561,6 +5189,7 @@
     portalConfig.portalTitle = document.getElementById("pcfg-title").value.trim() || "e-Aadhaar Student Portal";
     portalConfig.defaultLanguage = document.getElementById("pcfg-default-lang").value || "hinglish";
     portalConfig.publicLoginEnabled = document.getElementById("pcfg-login-enabled").checked;
+    portalConfig.scannerControls = readScannerControlsFromInputs();
     portalConfig.guestAccess = readGuestAccessFromInputs();
     try {
       const res = await callServer("savePortalConfig", portalConfig);
@@ -4680,8 +5309,8 @@
 
   function addPortalUserRow() {
     portalUsersList.push({
-      username: "staff" + (portalUsersList.length + 1), password: "1234", fullName: "Staff Member", role: "Staff", active: true,
-      permissions: { menus: { tour: true, attendance: true, quiz: true }, options: { canMarkAttendance: true, canViewQuizResults: true } }
+      username: "staff" + (portalUsersList.length + 1), password: "staff123", fullName: "Staff Member", role: "Staff", active: true,
+      permissions: { menus: { quiz: true }, options: { qz_add_q: true, qz_edit_q: true } }
     });
     renderUsersListTable();
   }
@@ -4691,30 +5320,119 @@
     const u = portalUsersList[idx];
     if (!u) return;
     if (!u.permissions) u.permissions = { menus: {}, options: {} };
-    document.getElementById("uperm-modal-title").textContent = `Permissions for: ${u.fullName || u.username} (${u.role})`;
+    const menus = u.permissions.menus || {};
+    const opts = u.permissions.options || {};
+    document.getElementById("uperm-modal-title").textContent = `Deep Menu-Wise Access: ${u.fullName || u.username} (${u.role})`;
 
-    document.getElementById("uperm-menus-list").innerHTML = ADMIN_MENU_META.map(m =>
-      `<label class="chk-row"><input type="checkbox" class="chk uperm-menu-chk" data-k="${m.k}" ${u.permissions.menus && u.permissions.menus[m.k] ? "checked" : ""} /> ${escapeHtml(m.l)}</label>`
-    ).join("");
-    document.getElementById("uperm-options-list").innerHTML = ADMIN_OPT_META.map(o =>
-      `<label class="chk-row"><input type="checkbox" class="chk uperm-opt-chk" data-k="${o.k}" ${u.permissions.options && u.permissions.options[o.k] ? "checked" : ""} /> ${escapeHtml(o.l)}</label>`
-    ).join("");
+    const box = document.getElementById("uperm-tree-container");
+    box.innerHTML = PERMISSION_TREE.map(m => {
+      const mOn = Boolean(menus[m.k]) || m.subs.some(s => Boolean(opts[s.k]));
+      return `
+        <div class="perm-menu-card ${mOn ? 'menu-enabled' : ''}" id="pcard-${m.k}">
+          <div class="perm-menu-hdr">
+            <label class="chk-row" style="font-weight:800; color:#f8fafc; font-size:13px;">
+              <input type="checkbox" class="chk uperm-menu-chk" data-k="${m.k}" ${mOn ? "checked" : ""} onchange="onPermMenuToggle('${m.k}', this.checked)" />
+              ${m.icon} ${escapeHtml(m.l)}
+            </label>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-outline btn-sm" style="padding:2px 6px; font-size:10.5px;" onclick="setMenuSubs('${m.k}', true)">All</button>
+              <button type="button" class="btn btn-outline btn-sm" style="padding:2px 6px; font-size:10.5px;" onclick="setMenuSubs('${m.k}', false)">None</button>
+            </div>
+          </div>
+          <div class="perm-sub-list ${mOn ? '' : 'locked-dim'}" id="psubs-${m.k}">
+            ${m.subs.map(s => `
+              <label class="chk-row" style="font-size:12px;">
+                <input type="checkbox" class="chk uperm-opt-chk" data-menu="${m.k}" data-k="${s.k}" ${opts[s.k] ? "checked" : ""} onchange="onPermSubToggle('${m.k}')" />
+                ${escapeHtml(s.l)}
+              </label>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
     document.getElementById("modal-user-perms").classList.remove("hidden");
   }
 
-  function setAllUserPerms(state) {
-    document.querySelectorAll(".uperm-menu-chk, .uperm-opt-chk").forEach(c => c.checked = state);
+  function onPermMenuToggle(menuKey, checked) {
+    const card = document.getElementById("pcard-" + menuKey);
+    const list = document.getElementById("psubs-" + menuKey);
+    if (card) card.classList.toggle("menu-enabled", checked);
+    if (list) list.classList.toggle("locked-dim", !checked);
+    // When turning menu OFF, uncheck all its sub-options so no orphaned access remains!
+    if (!checked) {
+      document.querySelectorAll(`.uperm-opt-chk[data-menu="${menuKey}"]`).forEach(c => c.checked = false);
+    }
   }
 
-  function applyUserPermsModal() {
+  function setMenuSubs(menuKey, state) {
+    const mChk = document.querySelector(`.uperm-menu-chk[data-k="${menuKey}"]`);
+    if (mChk) mChk.checked = state;
+    document.querySelectorAll(`.uperm-opt-chk[data-menu="${menuKey}"]`).forEach(c => c.checked = state);
+    onPermMenuToggle(menuKey, state);
+  }
+
+  function onPermSubToggle(menuKey) {
+    const subs = Array.from(document.querySelectorAll(`.uperm-opt-chk[data-menu="${menuKey}"]`));
+    const anyOn = subs.some(c => c.checked);
+    const mChk = document.querySelector(`.uperm-menu-chk[data-k="${menuKey}"]`);
+    if (mChk && anyOn) mChk.checked = true;
+    const card = document.getElementById("pcard-" + menuKey);
+    const list = document.getElementById("psubs-" + menuKey);
+    if (card) card.classList.toggle("menu-enabled", Boolean(mChk && mChk.checked));
+    if (list) list.classList.toggle("locked-dim", !(mChk && mChk.checked));
+  }
+
+  function setAllUserPerms(state) {
+    PERMISSION_TREE.forEach(m => setMenuSubs(m.k, state));
+  }
+
+  function applyQuizQuestionOnlyPreset() {
+    setAllUserPerms(false);
+    const mChk = document.querySelector(`.uperm-menu-chk[data-k="quiz"]`);
+    if (mChk) mChk.checked = true;
+    ["qz_add_q", "qz_edit_q"].forEach(k => {
+      const c = document.querySelector(`.uperm-opt-chk[data-k="${k}"]`);
+      if (c) c.checked = true;
+    });
+    onPermSubToggle("quiz");
+    showToast("Preset applied: Sirf Quiz Add/Edit Questions (No Image Upload, No Delete, No Settings)!");
+  }
+
+  function applyAttendanceOnlyPreset() {
+    setAllUserPerms(false);
+    const mChk = document.querySelector(`.uperm-menu-chk[data-k="attendance"]`);
+    if (mChk) mChk.checked = true;
+    ["att_mark", "att_report"].forEach(k => {
+      const c = document.querySelector(`.uperm-opt-chk[data-k="${k}"]`);
+      if (c) c.checked = true;
+    });
+    onPermSubToggle("attendance");
+    showToast("Preset applied: Sirf Entry/Exit Operator!");
+  }
+
+  async function applyUserPermsModal() {
     const u = portalUsersList[editingPermUserIdx];
     if (!u) return;
     const menus = {}, options = {};
     document.querySelectorAll(".uperm-menu-chk").forEach(c => menus[c.getAttribute("data-k")] = c.checked);
-    document.querySelectorAll(".uperm-opt-chk").forEach(c => options[c.getAttribute("data-k")] = c.checked);
+    document.querySelectorAll(".uperm-opt-chk").forEach(c => {
+      const mk = c.getAttribute("data-menu");
+      // Strictly enforce: sub-option only true if parent menu is also ON!
+      options[c.getAttribute("data-k")] = Boolean(menus[mk] && c.checked);
+    });
     u.permissions = { menus, options };
-    closeUserPermsModal();
-    showToast("Permissions apply ho gayi — ab 'Save Users' button dabayein.");
+
+    // AUTO-SAVE immediately to Google Sheet so permissions NEVER get lost!
+    const btn = document.getElementById("btn-save-uperms");
+    if (btn) { btn.disabled = true; btn.textContent = "Saving to Sheet..."; }
+    try {
+      await callServer("saveUsersList", portalUsersList);
+      closeUserPermsModal();
+      await showPopup("ok", "Permissions Saved!", `"${u.fullName || u.username}" ki Deep Menu-Wise Access Google Sheet me save ho gayi hai.\nAb yeh staff dubara login karega to sirf allowed options hi khulenge!`);
+    } catch (err) {
+      await showPopup("err", "Save Failed", err.message);
+    }
+    if (btn) { btn.disabled = false; btn.textContent = "✅ Save & Apply Permissions Immediately"; }
   }
 
   function closeUserPermsModal() { document.getElementById("modal-user-perms").classList.add("hidden"); }
@@ -4775,6 +5493,7 @@
   }
 
   async function openFaceScanModal(target = "form") {
+    if (!isScannerAllowed("face", target)) return showPopup("err", "Face Scan Disabled", "Admin ne is module me Face Scan disable kar rakha hai.");
     faceScanTarget = target; scanModalOpen = true; greenHoldCount = 0; matchInProgress = false; matchCooldownUntil = 0;
     document.getElementById("modal-face-scan").classList.remove("hidden");
     setOvalState(false, "Camera start ho raha hai...");
@@ -5173,9 +5892,9 @@
   function renderRecordsTable() {
     const head = document.getElementById("records-head"), body = document.getElementById("records-body"), filtered = getFilteredRecords();
     const allChk = filtered.length > 0 && filtered.every(r => selectedAadhaars.has(r.aadhaar));
-    const canChgPhoto = !currentUser || hasOptPerm("canChangePhoto");
-    const canEditRec = !currentUser || hasOptPerm("canEditRecords");
-    const canDelRec = !currentUser || hasOptPerm("canDeleteRecords");
+    const canChgPhoto = !currentUser || hasOptPerm("rec_photo");
+    const canEditRec = !currentUser || hasOptPerm("rec_edit");
+    const canDelRec = !currentUser || hasOptPerm("rec_delete");
     head.innerHTML = `<tr><th style="width:36px;text-align:center;"><input type="checkbox" id="records-select-all" class="chk" ${allChk ? "checked" : ""} onchange="toggleSelectAll(this)" /></th><th>Aadhaar</th><th>Name</th><th>DOB</th><th>Gender</th><th>Mobile</th><th>Address</th><th>Face AI</th><th>PDF / Photo</th><th>Actions</th></tr>`;
     if (!filtered.length) {
       body.innerHTML = `<tr><td colspan="10" class="small">Koi record nahi mila.</td></tr>`;
@@ -5425,7 +6144,8 @@
         attendance: document.getElementById("sa-mod-att").checked,
         quiz: document.getElementById("sa-mod-quiz").checked,
         cform: document.getElementById("sa-mod-cform").checked,
-        faceScan: document.getElementById("sa-mod-face").checked
+        faceScan: document.getElementById("sa-mod-face").checked,
+        qrScan: document.getElementById("sa-mod-qr").checked
       }
     };
     const btn = document.getElementById("btn-sa-create");
@@ -5462,6 +6182,7 @@
     document.getElementById("edinst-mod-quiz").checked = m.quiz !== false;
     document.getElementById("edinst-mod-cform").checked = m.cform !== false;
     document.getElementById("edinst-mod-face").checked = m.faceScan !== false;
+    document.getElementById("edinst-mod-qr").checked = m.qrScan !== false;
     document.getElementById("modal-edit-inst").classList.remove("hidden");
   }
 
@@ -5484,7 +6205,8 @@
           attendance: document.getElementById("edinst-mod-att").checked,
           quiz: document.getElementById("edinst-mod-quiz").checked,
           cform: document.getElementById("edinst-mod-cform").checked,
-          faceScan: document.getElementById("edinst-mod-face").checked
+          faceScan: document.getElementById("edinst-mod-face").checked,
+          qrScan: document.getElementById("edinst-mod-qr").checked
         }
       });
       closeEditInstModal();
@@ -5605,7 +6327,7 @@
 
   // ================= 1-CLICK FULL TEAM ENTRY / EXIT (TOUR BUS MODE) =================
   async function bulkMarkTeamEntryExit(action) {
-    if (!currentUser || !hasOptPerm("canMarkAttendance")) {
+    if (!currentUser || !hasOptPerm("att_mark,att_bulk_team")) {
       return showPopup("err", "Permission Denied", "Full Team Entry/Exit sirf authorized Admin/Staff kar sakte hain.");
     }
     const team = document.getElementById("att-team-filter").value || "ALL";
@@ -5760,7 +6482,7 @@
   function downloadRecordsSampleExcel() {
     const sampleObj = {};
     formFields.filter(f => f.active).forEach(f => {
-      if (f.key === "aadhaar") sampleObj[f.key] = "999988887777";
+      if (f.key === "aadhaar") sampleObj[f.key] = "000000000000";
       else if (f.key === "name") sampleObj[f.key] = "RAVI KUMAR";
       else if (f.key === "dob") sampleObj[f.key] = "15/08/2002";
       else if (f.key === "gender") sampleObj[f.key] = "Male";
@@ -5843,6 +6565,7 @@
 
   // ================= QR CODE SCANNER (1-SECOND SCAN IN LOW LIGHT) =================
   async function openQrScanModal(target = "form") {
+    if (!isScannerAllowed("qr", target)) return showPopup("err", "QR Scan Disabled", "Admin ne is module me QR Scan disable kar rakha hai.");
     if (typeof Html5Qrcode === "undefined") {
       return showPopup("err", "Library Missing", "QR Scanner library load nahi hui — internet check karein.");
     }
@@ -6086,6 +6809,98 @@
     idleLastActivityMs = Date.now();
     document.getElementById("modal-idle-warn").classList.add("hidden");
     showToast("Session extended!");
+  }
+
+
+  // ================= MASTER QR & FACE SCANNER CONTROLS (TAB 10) =================
+  function populateScannerControlsCheckboxes() {
+    const sc = Object.assign({
+      faceEnabledGlobal: true, qrEnabledGlobal: true,
+      formFace: true, formQr: true, cformFace: true, cformQr: true,
+      attFace: true, attQr: true, quizFace: true, quizQr: true
+    }, portalConfig.scannerControls || {});
+    const s = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+    s("sc-face-global", sc.faceEnabledGlobal);
+    s("sc-qr-global", sc.qrEnabledGlobal);
+    s("sc-form-face", sc.formFace); s("sc-form-qr", sc.formQr);
+    s("sc-cform-face", sc.cformFace); s("sc-cform-qr", sc.cformQr);
+    s("sc-att-face", sc.attFace); s("sc-att-qr", sc.attQr);
+    s("sc-quiz-face", sc.quizFace); s("sc-quiz-qr", sc.quizQr);
+  }
+
+  function readScannerControlsFromInputs() {
+    const g = id => { const el = document.getElementById(id); return el ? el.checked : true; };
+    return {
+      faceEnabledGlobal: g("sc-face-global"), qrEnabledGlobal: g("sc-qr-global"),
+      formFace: g("sc-form-face"), formQr: g("sc-form-qr"),
+      cformFace: g("sc-cform-face"), cformQr: g("sc-cform-qr"),
+      attFace: g("sc-att-face"), attQr: g("sc-att-qr"),
+      quizFace: g("sc-quiz-face"), quizQr: g("sc-quiz-qr")
+    };
+  }
+
+  function setAllScannersPreset(state) {
+    ["sc-face-global","sc-qr-global","sc-form-face","sc-form-qr","sc-cform-face","sc-cform-qr","sc-att-face","sc-att-qr","sc-quiz-face","sc-quiz-qr"]
+      .forEach(id => { const el = document.getElementById(id); if (el) el.checked = state; });
+    showToast(state ? "All QR & Face Scanners Enabled — click Save!" : "All QR & Face Scanners Disabled — click Save!");
+  }
+
+  // ================= FILE PICKER HANDLER (MAIN FORM + CUSTOM FORMS) =================
+  function handleFormFilePicked(scope, fieldKey, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    const hiddenId = (scope === "main" ? "fld_" : "cfld_") + fieldKey;
+    const prevId = `fprev_${scope}_${fieldKey}`;
+    const hiddenEl = document.getElementById(hiddenId);
+    const prevEl = document.getElementById(prevId);
+    const store = scope === "main" ? pendingMainFormFiles : pendingCustomFormFiles;
+
+    if (!file) {
+      delete store[fieldKey];
+      if (hiddenEl) hiddenEl.value = "";
+      if (prevEl) prevEl.innerHTML = "Max 5MB (Photo / PDF / Doc)";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      inputEl.value = "";
+      showPopup("err", "File Too Large", `"${file.name}" 5MB se badi hai. Kripya 5MB se chhoti file select karein.`);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      store[fieldKey] = { name: file.name, size: file.size, type: file.type, dataUrl: reader.result };
+      if (hiddenEl) hiddenEl.value = "PENDING_FILE:" + file.name;
+      const kb = Math.max(1, Math.round(file.size / 1024));
+      const thumb = file.type.startsWith("image/") ? `<img src="${reader.result}" style="width:32px;height:32px;object-fit:cover;border-radius:4px;" />` : "📎";
+      if (prevEl) {
+        prevEl.innerHTML = `<div class="file-preview-pill">
+          <div style="display:flex;align-items:center;gap:8px;">${thumb} <span><strong>${escapeHtml(file.name)}</strong> (${kb} KB)</span></div>
+          <button type="button" class="btn btn-red btn-sm" onclick="clearPickedFormFile('${scope}','${fieldKey}')">X</button>
+        </div>`;
+      }
+      if (scope === "main") checkSingleFieldUI(fieldKey);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearPickedFormFile(scope, fieldKey) {
+    const fileInp = document.getElementById((scope === "main" ? "fld_file_" : "cfld_file_") + fieldKey);
+    if (fileInp) fileInp.value = "";
+    const hiddenEl = document.getElementById((scope === "main" ? "fld_" : "cfld_") + fieldKey);
+    if (hiddenEl) hiddenEl.value = "";
+    const prevEl = document.getElementById(`fprev_${scope}_${fieldKey}`);
+    if (prevEl) prevEl.innerHTML = "Max 5MB (Photo / PDF / Doc)";
+    if (scope === "main") delete pendingMainFormFiles[fieldKey];
+    else delete pendingCustomFormFiles[fieldKey];
+  }
+
+  function formatQuizExtraMini(rawExtra) {
+    if (!rawExtra) return "";
+    try {
+      const obj = JSON.parse(rawExtra);
+      const parts = Object.keys(obj).filter(k => k !== "name" && k !== "mobile" && obj[k]).map(k => `${k}: ${obj[k]}`);
+      return parts.length ? `<div class="small" style="color:#93c5fd;">${escapeHtml(parts.join(" • "))}</div>` : "";
+    } catch (e) { return ""; }
   }
 
   function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
