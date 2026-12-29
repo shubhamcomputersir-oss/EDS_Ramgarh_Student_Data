@@ -10,6 +10,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --border: #334155;
@@ -213,9 +215,98 @@
       border-radius: 8px; padding: 9px 13px; font-size: 12.5px; font-weight: 700; margin-bottom: 12px;
     }
 
+
+    .global-loader {
+      position: fixed; inset: 0; z-index: 2000;
+      background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    }
+    .loader-spinner {
+      width: 54px; height: 54px; border-radius: 50%;
+      border: 5px solid rgba(148, 163, 184, 0.25); border-top-color: #38bdf8;
+      animation: spin360 0.75s linear infinite;
+    }
+    @keyframes spin360 { to { transform: rotate(360deg); } }
+
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-wa:hover { background: #15803d; }
+
+    .pager-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12.5px;
+    }
+    .pager-bar select { width: auto; padding: 4px 8px; font-size: 12px; }
+
+    .hero-picker {
+      max-width: 820px; margin: 22px auto; border-radius: 16px; overflow: hidden;
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 55%, #172554 100%);
+      border: 1px solid rgba(59, 130, 246, 0.45); box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+    }
+    .hero-picker-top {
+      background: linear-gradient(100deg, #1d4ed8, #4f46e5, #0f766e);
+      padding: 26px 24px; text-align: center; color: #fff;
+    }
+    .inst-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+    .inst-pick-card {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 12px;
+      padding: 14px; text-align: left; cursor: pointer; transition: all 0.16s ease;
+    }
+    .inst-pick-card:hover { border-color: #38bdf8; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(56,189,248,0.18); }
+
+    .idcards-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      background: #fff; padding: 14px; border-radius: 10px;
+    }
+    .stu-id-card {
+      background: #fff; color: #0f172a; border: 2px solid #1e3a8a; border-radius: 10px;
+      overflow: hidden; page-break-inside: avoid; break-inside: avoid;
+      display: flex; flex-direction: column; font-size: 11px;
+    }
+    .stu-id-hdr {
+      background: linear-gradient(90deg, #1e3a8a, #2563eb); color: #fff;
+      padding: 6px 8px; display: flex; align-items: center; gap: 6px;
+    }
+    .stu-id-hdr img { height: 24px; width: auto; max-width: 34px; border-radius: 4px; background: #fff; padding: 1px; object-fit: contain; }
+    .stu-id-body { padding: 8px; display: flex; gap: 8px; align-items: flex-start; flex: 1; }
+    .stu-id-photo { width: 58px; height: 72px; object-fit: cover; border-radius: 5px; border: 1.5px solid #94a3b8; background: #e2e8f0; flex-shrink: 0; }
+    .stu-id-info { flex: 1; line-height: 1.38; min-width: 0; word-break: break-word; }
+    .stu-id-foot {
+      background: #f1f5f9; border-top: 1px solid #cbd5e1; padding: 5px 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .stu-id-qr { width: 46px; height: 46px; background: #fff; padding: 2px; border: 1px solid #cbd5e1; border-radius: 4px; flex-shrink: 0; }
+    .stu-id-qr img, .stu-id-qr canvas { width: 100% !important; height: 100% !important; display: block; }
+
+    .cert-frame {
+      background: linear-gradient(135deg, #fffdf5 0%, #fef9c3 100%);
+      color: #0f172a; border: 10px double #b45309; border-radius: 12px;
+      padding: 28px 32px; text-align: center; position: relative;
+      font-family: 'Merriweather', Georgia, serif; box-shadow: 0 12px 34px rgba(0,0,0,0.4);
+    }
+    .cert-frame * { font-family: 'Merriweather', Georgia, serif; }
+    .cert-seal {
+      display: inline-block; padding: 6px 18px; border-radius: 999px;
+      background: #b45309; color: #fff; font-weight: 700; font-size: 12px; letter-spacing: 1.5px;
+      margin-bottom: 10px;
+    }
+    .cert-name {
+      font-size: 28px; font-weight: 800; color: #1e3a8a;
+      border-bottom: 2px solid #b45309; display: inline-block; padding: 4px 24px; margin: 10px 0;
+    }
+    @media (max-width: 720px) { .idcards-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .idcards-grid { grid-template-columns: 1fr; } }
+
     @media print {
       body { background: #fff !important; color: #000 !important; padding: 0 !important; }
-      .topbar, .no-print, .tabs, #toast, .modal-backdrop { display: none !important; }
+      .topbar, .no-print, .tabs, #toast, .global-loader { display: none !important; }
+      body:not(.printing-idcards):not(.printing-cert) .modal-backdrop { display: none !important; }
+      body.printing-idcards .container, body.printing-idcards .modal-backdrop:not(#modal-id-cards) { display: none !important; }
+      body.printing-idcards #modal-id-cards { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
+      body.printing-idcards #modal-id-cards .modal-box { max-width: 100% !important; max-height: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; background: #fff !important; }
+      body.printing-idcards .idcards-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; padding: 4px !important; }
+      body.printing-cert .container, body.printing-cert .modal-backdrop:not(#modal-quiz-cert) { display: none !important; }
+      body.printing-cert #modal-quiz-cert { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
+      body.printing-cert #modal-quiz-cert .modal-box { max-width: 100% !important; max-height: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; background: #fff !important; }
       .tour-sheet-card { break-inside: avoid; box-shadow: none !important; page-break-inside: avoid; }
       .hd-quiz-shell { box-shadow: none !important; border: 2px solid #000 !important; color: #000 !important; background: #fff !important; }
       .hd-quiz-shell * { color: #000 !important; }
@@ -223,6 +314,10 @@
   </style>
 </head>
 <body>
+<div id="global-loader" class="global-loader hidden">
+  <div class="loader-spinner"></div>
+  <div id="global-loader-text" style="color:#f8fafc; font-weight:700; font-size:14px;">Loading...</div>
+</div>
 <div id="form-bg-layer"></div>
 <div id="form-bg-overlay"></div>
 
@@ -274,18 +369,29 @@
   </div>
 
   
-  <!-- ================= VIEW 0A: INSTITUTE CODE PICKER (WHEN LANDING MODE = PICKER) ================= -->
+  <!-- ================= VIEW 0A: BRANDED MULTI-INSTITUTE LANDING / PICKER ================= -->
   <div id="view-inst-picker" class="hidden">
-    <div class="card" style="max-width:560px; margin:30px auto; text-align:center; border-top:6px solid #3b82f6;">
-      <h2 id="picker-brand-title" style="margin:0 0 8px 0;">Multi-Institute Student Portal</h2>
-      <p class="small" style="margin:0 0 18px 0;">Apne Institute ka Username / Code dalein ya list se select karein:</p>
-      <div class="aadhaar-row" style="margin-bottom:14px;">
-        <input type="text" id="picker-inst-input" placeholder="e.g. eds_ramgarh ya abc_college" onkeydown="if(event.key==='Enter') goToInstituteFromPicker()" />
-        <button type="button" class="btn btn-green" onclick="goToInstituteFromPicker()">Open Portal</button>
+    <div class="hero-picker">
+      <div class="hero-picker-top">
+        <div style="display:inline-block; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,0.16); font-size:11.5px; font-weight:700; margin-bottom:8px;">SMART MULTI-INSTITUTE CLOUD PORTAL</div>
+        <h2 id="picker-brand-title" style="margin:0 0 6px 0; font-size:26px; font-weight:800;">Multi-Institute Student Portal</h2>
+        <p style="margin:0; font-size:13.5px; opacity:0.92;">e-Aadhaar Sync • Face & QR Scan • Tour Teams • Entry/Exit Register • Advance HD Quiz</p>
       </div>
-      <div id="picker-inst-chips" style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:16px;"></div>
-      <div style="border-top:1px solid var(--border); padding-top:12px;">
-        <button type="button" class="btn btn-outline btn-sm" style="border-color:#f59e0b; color:#fde047;" onclick="openSuperAdminView()">👑 Master Super Admin Login</button>
+      <div style="padding:22px;">
+        <label style="color:#93c5fd; font-size:13px; margin-bottom:6px;">Apna Institute Search Karein ya Direct Code Dalein:</label>
+        <div class="aadhaar-row" style="margin-bottom:14px;">
+          <input type="text" id="picker-inst-input" placeholder="Institute Name ya Code likhein (e.g. eds_ramgarh)..." oninput="filterPickerInstitutes()" onkeydown="if(event.key==='Enter') goToInstituteFromPicker()" />
+          <button type="button" class="btn btn-green" onclick="goToInstituteFromPicker()">Open Portal →</button>
+        </div>
+        <div id="picker-inst-chips" class="inst-card-grid"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-top:1px solid var(--border); padding-top:14px; margin-top:18px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge badge-ok" style="margin:0;">✅ Separate Secure Database</span>
+            <span class="badge badge-info" style="margin:0;">📷 Face + QR Scan</span>
+            <span class="badge badge-purple" style="margin:0;">🏆 Auto ID Card & Certificates</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" style="border-color:#f59e0b; color:#fde047;" onclick="openSuperAdminView()">👑 Master Super Admin Login</button>
+        </div>
       </div>
     </div>
   </div>
@@ -473,6 +579,7 @@
         <div class="aadhaar-row">
           <input type="text" id="cform-aadhaar-sync" maxlength="14" placeholder="12-digit Aadhaar Number" oninput="handleCustomFormAadhaarSync(this.value)" />
           <button type="button" class="btn" onclick="openFaceScanModal('cform')">Face Scan</button>
+          <button type="button" class="btn btn-teal" onclick="openQrScanModal('cform')">📷 QR Scan</button>
         </div>
         <div id="cform-sync-msg" class="small" style="margin-top:6px;"></div>
       </div>
@@ -533,6 +640,7 @@
           <div class="aadhaar-row">
             <input type="text" id="att-aadhaar-input" maxlength="14" placeholder="12-digit Aadhaar Number dalein" oninput="handleAttAadhaarInput(this.value)" />
             <button type="button" class="btn" onclick="openFaceScanModal('attendance')">Face Scan</button>
+            <button type="button" class="btn btn-teal" onclick="openQrScanModal('attendance')">📷 QR Scan</button>
           </div>
         </div>
 
@@ -563,6 +671,7 @@
           <button type="button" id="btn-att-in" class="action-big-btn btn-checkin" disabled onclick="submitKioskEntryExit('CHECK-IN')">CHECK-IN (Entry / Wapas)</button>
         </div>
         <div id="att-kiosk-msg" class="small" style="margin-top:10px;"></div>
+        <div id="att-kiosk-wa-box" class="hidden" style="margin-top:10px;"><button type="button" class="btn btn-wa btn-sm" style="width:100%; padding:9px;" onclick="sendLastKioskWhatsApp()">💬 Send WhatsApp Alert to Student / Parent</button></div>
       </div>
 
       <div id="att-roll-card" class="card">
@@ -580,6 +689,7 @@
           </select>
           <input type="text" id="att-roll-search" placeholder="Search student..." oninput="renderAttendanceRollCall()" style="flex:1; min-width:130px;" />
         </div>
+        <div id="att-bulk-team-bar" class="hidden" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:7px 9px; margin-bottom:10px;"><span class="small" style="font-weight:700; color:#fde047;">🚌 Tour Bus Mode:</span><button type="button" class="btn btn-red btn-sm" onclick="bulkMarkTeamEntryExit('CHECK-OUT')">Full Team OUT</button><button type="button" class="btn btn-green btn-sm" onclick="bulkMarkTeamEntryExit('CHECK-IN')">Full Team IN</button></div>
         <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
           <table>
             <thead><tr><th>Student & Team</th><th>Status & Last Time</th><th>Mark</th></tr></thead>
@@ -592,17 +702,36 @@
     <div id="att-logs-card" class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
         <h3 id="att-logs-heading" style="margin:0;">Live Entry / Exit Timestamp Log</h3>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" id="att-log-search" placeholder="Filter by Name / Date / Team..." oninput="renderAttendanceLogsTable('att-logs-body', 'att-log-search')" style="width:220px;" />
-          <button id="att-export-btn" class="btn btn-green" data-perm-opt="canExportLogs" onclick="exportEntryExitExcel()">Export Logs Excel (.xlsx)</button>
+        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+          <input type="date" id="att-date-from" onchange="attLogPage=1;renderAttendanceLogsTable('att-logs-body','att-log-search')" style="width:auto;" title="From Date" />
+          <input type="date" id="att-date-to" onchange="attLogPage=1;renderAttendanceLogsTable('att-logs-body','att-log-search')" style="width:auto;" title="To Date" />
+          <input type="text" id="att-log-search" placeholder="Filter Name / Team..." oninput="attLogPage=1;renderAttendanceLogsTable('att-logs-body', 'att-log-search')" style="width:180px;" />
+          <button type="button" class="btn btn-purple btn-sm" onclick="toggleDurationReportBox('public')">⏱️ Out-Duration Report</button>
+          <button id="att-export-btn" class="btn btn-green btn-sm" data-perm-opt="canExportLogs" onclick="exportEntryExitExcel()">Export Logs (.xlsx)</button>
         </div>
       </div>
-      <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+      <div id="att-duration-box-public" class="subcard hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong style="color:#c4b5fd;">⏱️ Student Out-Duration Summary (Selected Date Range)</strong>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-amber btn-sm" onclick="window.print()">Print</button>
+            <button type="button" class="btn btn-green btn-sm" onclick="exportDurationReportExcel('public')">Export Duration Excel</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Student</th><th>Team</th><th>Mobile</th><th>Trips Out</th><th>Total Out Time</th><th>Current Status</th></tr></thead>
+            <tbody id="att-duration-body-public"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:380px; overflow-y:auto;">
         <table>
-          <thead><tr><th>Timestamp</th><th>Action</th><th>Name</th><th>Team</th><th>Mobile</th><th>Purpose / Reason</th></tr></thead>
-          <tbody id="att-logs-body"><tr><td colspan="6">Loading...</td></tr></tbody>
+          <thead><tr><th>Timestamp</th><th>Action</th><th>Name</th><th>Team</th><th>Mobile</th><th>Purpose / Reason</th><th>WA</th></tr></thead>
+          <tbody id="att-logs-body"><tr><td colspan="7">Loading...</td></tr></tbody>
         </table>
       </div>
+      <div id="att-logs-pager" class="pager-bar"></div>
     </div>
   </div>
 
@@ -640,6 +769,7 @@
                 <div class="aadhaar-row">
                   <input type="text" id="quiz-aadhaar-input" maxlength="14" placeholder="Aadhaar dalein (Auto-Fill)" oninput="handleQuizAadhaarInput(this.value)" />
                   <button type="button" class="btn btn-purple" onclick="openFaceScanModal('quiz')">Face Scan</button>
+                  <button type="button" class="btn btn-teal" onclick="openQrScanModal('quiz')">📷 QR</button>
                 </div>
               </div>
               <div id="quiz-stu-preview" class="hidden" style="display:flex; gap:10px; align-items:center; background:rgba(34,197,94,0.12); border:1px solid #16a34a; border-radius:8px; padding:9px; margin-bottom:12px;">
@@ -735,8 +865,10 @@
               <div class="stat-card"><div id="quiz-stat-time" class="stat-num" style="color:#38bdf8;">0s</div><div class="stat-lbl">Time Taken</div></div>
             </div>
 
-            <div class="no-print" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:18px;">
+            <div class="no-print" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:18px;">
+              <button type="button" id="btn-quiz-cert" class="btn btn-green hidden" onclick="openQuizCertificateModal()">🏆 Print / Save Pass Certificate</button>
               <button type="button" id="quiz-print-btn" class="btn btn-amber" onclick="window.print()">Print Scorecard</button>
+              <button type="button" id="btn-quiz-wa" class="btn btn-wa" onclick="shareQuizResultWhatsApp()">💬 WhatsApp Result</button>
               <button type="button" id="btn-toggle-review" class="btn btn-outline" onclick="toggleQuizReview()">Show / Hide Answer Review</button>
               <button type="button" class="btn btn-purple" onclick="resetQuizToStart()">Back to Quiz Home</button>
             </div>
@@ -852,14 +984,18 @@
     <div id="tab-records" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="record-search" placeholder="Search Name / Aadhaar / Mobile..." oninput="renderRecordsTable()" style="width:240px;" />
+          <input type="text" id="record-search" placeholder="Search Name / Aadhaar / Mobile..." oninput="recPage=1;renderRecordsTable()" style="width:220px;" />
           <span id="selected-count-badge" class="badge badge-info" style="margin-top:0;">Selected: 0</span>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-outline" onclick="loadAllRecords()">Refresh</button>
-          <button class="btn btn-amber" id="btn-gen-missing-face" data-perm-opt="canGenerateFace" onclick="generateMissingFaceData()">Generate Missing Face Data</button>
-          <button class="btn btn-green" data-perm-opt="canExportExcel" onclick="exportToExcel()">Export Excel (.xlsx)</button>
-          <button class="btn" data-perm-opt="canExportPhotos" onclick="exportPhotosZip()">Export Photos ZIP (Name_DOB)</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="loadAllRecords()">Refresh</button>
+          <button class="btn btn-outline btn-sm" data-perm-opt="canBulkUpload" onclick="downloadRecordsSampleExcel()">📄 Sample</button>
+          <label class="btn btn-purple btn-sm" data-perm-opt="canBulkUpload" style="margin:0; cursor:pointer;">📥 Import Excel<input type="file" id="rec-import-file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleRecordsImportExcel(event)" /></label>
+          <button class="btn btn-teal btn-sm" onclick="openBulkIdCardsModal()">🪪 Print QR ID Cards</button>
+          <button class="btn btn-amber btn-sm" id="btn-gen-missing-face" data-perm-opt="canGenerateFace" onclick="generateMissingFaceData()">Face AI</button>
+          <button class="btn btn-green btn-sm" data-perm-opt="canExportExcel" onclick="exportToExcel()">Export Excel</button>
+          <button class="btn btn-sm" data-perm-opt="canExportPhotos" onclick="exportPhotosZip()">Photos ZIP</button>
+          <button class="btn btn-red btn-sm" data-perm-opt="canDeleteRecords" onclick="bulkDeleteSelectedRecords()">❌ Bulk Delete</button>
         </div>
       </div>
       <div id="export-status" class="small" style="margin-bottom:8px;"></div>
@@ -869,6 +1005,7 @@
           <tbody id="records-body"><tr><td>Loading...</td></tr></tbody>
         </table>
       </div>
+      <div id="records-pager" class="pager-bar"></div>
     </div>
 
     <!-- TAB 3: DYNAMIC LABEL MANAGER + VALIDATION + DEPENDENT FIELDS -->
@@ -1009,6 +1146,15 @@
         </div>
       </div>
 
+      <!-- 1-CLICK COMPLETE INSTITUTE BACKUP -->
+      <div class="subcard" style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-color:#22c55e;">
+        <div>
+          <h3 style="margin:0; color:#4ade80;">💾 1-Click Complete Institute Backup</h3>
+          <div class="small" style="margin-top:3px;">Saare Students, Tour Teams, Entry/Exit Logs, Quizzes, Results, Custom Forms aur Config ek hi multi-sheet Excel file me download karein.</div>
+        </div>
+        <button type="button" class="btn btn-green" onclick="downloadFullInstituteBackup()">💾 Download Full Backup (.xlsx)</button>
+      </div>
+
       <!-- DYNAMIC SHEET HEALTH & EXTRA / UNUSED SHEET CLEANER -->
       <div class="subcard" style="margin-top:14px; margin-bottom:0;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -1082,16 +1228,31 @@
           <h3 style="margin:0;">Entry / Exit (Check-In / Check-Out) Register & Logs</h3>
           <div class="small" style="margin-top:4px;">Sabhi students ke tour/chhutti check-in aur check-out timestamps.</div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" id="admin-att-search" placeholder="Search Name / Date / Team..." oninput="renderAttendanceLogsTable('admin-att-logs-body', 'admin-att-search', true)" style="width:220px;" />
-          <button class="btn btn-outline" onclick="loadAttendanceData()">Refresh</button>
-          <button class="btn btn-teal" onclick="switchMode('attendance')">Open Entry/Exit Kiosk</button>
-          <button class="btn btn-green" data-perm-opt="canExportLogs" onclick="exportEntryExitExcel()">Export Excel</button>
+        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+          <input type="date" id="admin-att-from" onchange="renderAttendanceLogsTable('admin-att-logs-body','admin-att-search',true)" style="width:auto;" title="From Date" />
+          <input type="date" id="admin-att-to" onchange="renderAttendanceLogsTable('admin-att-logs-body','admin-att-search',true)" style="width:auto;" title="To Date" />
+          <input type="text" id="admin-att-search" placeholder="Search Name / Team..." oninput="renderAttendanceLogsTable('admin-att-logs-body', 'admin-att-search', true)" style="width:180px;" />
+          <button class="btn btn-outline btn-sm" onclick="loadAttendanceData()">Refresh</button>
+          <button class="btn btn-purple btn-sm" onclick="toggleDurationReportBox('admin')">⏱️ Duration Report</button>
+          <button class="btn btn-teal btn-sm" onclick="switchMode('attendance')">Open Kiosk</button>
+          <button class="btn btn-green btn-sm" data-perm-opt="canExportLogs" onclick="exportEntryExitExcel(true)">Export Excel</button>
+        </div>
+      </div>
+      <div id="att-duration-box-admin" class="subcard hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong style="color:#c4b5fd;">⏱️ Admin Out-Duration Summary (Selected Date Range)</strong>
+          <button type="button" class="btn btn-green btn-sm" onclick="exportDurationReportExcel('admin')">Export Duration (.xlsx)</button>
+        </div>
+        <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Student</th><th>Team</th><th>Mobile</th><th>Trips Out</th><th>Total Out Time</th><th>Current Status</th></tr></thead>
+            <tbody id="att-duration-body-admin"></tbody>
+          </table>
         </div>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Log ID</th><th>Timestamp</th><th>Action</th><th>Aadhaar</th><th>Name</th><th>Team</th><th>Mobile</th><th>Purpose</th><th>Del</th></tr></thead>
+          <thead><tr><th>Log ID</th><th>Timestamp</th><th>Action</th><th>Aadhaar</th><th>Name</th><th>Team</th><th>Mobile</th><th>Purpose</th><th>WA / Del</th></tr></thead>
           <tbody id="admin-att-logs-body"><tr><td colspan="9">Loading...</td></tr></tbody>
         </table>
       </div>
@@ -1394,6 +1555,7 @@
               <label class="chk-row"><input type="checkbox" id="ga-tour-search" class="chk" /> Show Search Box</label>
               <label class="chk-row"><input type="checkbox" id="ga-tour-print" class="chk" /> Allow Print List</label>
               <label class="chk-row"><input type="checkbox" id="ga-tour-export" class="chk" /> Allow Excel Export</label>
+              <label class="chk-row" style="color:#fde047;"><input type="checkbox" id="ga-mask-mobile" class="chk" /> 🔒 Mask Mobile for Guests</label>
             </div>
           </div>
           <div style="background:#1e293b; border:1px solid var(--border); border-radius:8px; padding:10px;">
@@ -1573,6 +1735,70 @@
   </div>
 </div>
 
+
+<!-- ================= MODAL: QR CODE SCANNER ================= -->
+<div id="modal-qr-scan" class="modal-backdrop hidden">
+  <div class="modal-box" style="max-width:460px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0; color:#2dd4bf;">📷 Student QR ID Card Scanner</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeQrScanModal()">X</button>
+    </div>
+    <p class="small" style="margin:0 0 10px 0;">Student ID Card ka QR Code camera ke saamne layein — 1 second me instant auto-fill hoga (raat me bhi fast kaam karta hai).</p>
+    <div id="qr-reader-box" style="width:100%; border-radius:10px; overflow:hidden; background:#000; min-height:260px;"></div>
+    <div id="qr-scan-status" class="small" style="margin-top:10px; color:#93c5fd;">Camera start ho raha hai...</div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="switchQrCamera()">Switch Cam</button>
+      <button type="button" class="btn btn-red" style="flex:1;" onclick="closeQrScanModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL: BULK PRINTABLE STUDENT ID CARDS (WITH QR) ================= -->
+<div id="modal-id-cards" class="modal-backdrop hidden">
+  <div class="modal-box modal-wide" style="max-width:940px;">
+    <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0; color:#2dd4bf;">🪪 Student QR ID Cards / Tour Passes</h3>
+        <div id="idcards-subtitle" class="small">Ready to print on A4 sheet (9 cards per page) — QR scannable in Entry/Exit & Quiz.</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-amber" onclick="printIdCardsNow()">🖨️ Print / Save PDF</button>
+        <button type="button" class="btn btn-outline" onclick="closeIdCardsModal()">Close</button>
+      </div>
+    </div>
+    <div id="idcard-print-grid" class="idcards-grid"></div>
+  </div>
+</div>
+
+<!-- ================= MODAL: AUTO HD QUIZ PASS CERTIFICATE ================= -->
+<div id="modal-quiz-cert" class="modal-backdrop hidden">
+  <div class="modal-box modal-wide" style="max-width:820px;">
+    <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+      <h3 style="margin:0; color:#fde047;">🏆 Certificate of Achievement</h3>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-green" onclick="printQuizCertNow()">🖨️ Print / Save Certificate PDF</button>
+        <button type="button" class="btn btn-outline" onclick="closeQuizCertModal()">Close</button>
+      </div>
+    </div>
+    <div id="quiz-cert-canvas" class="cert-frame"></div>
+  </div>
+</div>
+
+<!-- ================= MODAL: INACTIVITY SESSION TIMEOUT WARNING ================= -->
+<div id="modal-idle-warn" class="modal-backdrop hidden" style="z-index: 1600;">
+  <div class="modal-box popup-card border-warn">
+    <div class="popup-icon-ring popup-icon-warn">⏳</div>
+    <h3 style="margin:0 0 8px 0; color:#fde047;">Session Expiring Soon!</h3>
+    <p class="small" style="font-size:14px; color:#e2e8f0; margin:0 0 14px 0;">
+      Security ke liye aapka Admin session <strong id="idle-countdown" style="color:#f87171; font-size:18px;">60</strong> seconds me auto-logout ho jayega.
+    </p>
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <button type="button" class="btn btn-red" onclick="logoutUser()">Logout Now</button>
+      <button type="button" class="btn btn-green" onclick="stayLoggedInIdle()">✅ Stay Logged In</button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= MODAL: CUSTOM ANIMATED POPUP (✅ / ❌ / ⚠️ / PROMPT) ================= -->
 <div id="modal-app-popup" class="modal-backdrop hidden" style="z-index: 1500;">
   <div id="app-popup-card" class="modal-box popup-card">
@@ -1701,7 +1927,8 @@
       tourShowSearch: true, tourShowPrint: true, tourShowExport: true,
       attViewOnly: false, attShowKiosk: true, attShowRollCall: true, attShowLogs: true, attShowExport: false,
       quizAllowPlay: true, quizShowLeaderboard: true, quizShowPrint: true,
-      cformAllowSubmit: true
+      cformAllowSubmit: true,
+      maskGuestMobile: false
     }
   };
   let currentLang = "hinglish";
@@ -1709,7 +1936,16 @@
   let appPopupMode = "alert";
   let editingRecordAadhaar = "";
   let currentUser = null;
+  let currentAuthToken = "";
   let portalUsersList = [];
+  let pickerInstitutesCache = [];
+  let lastKioskWhatsAppData = null;
+  let lastQuizResultData = null;
+  let recPage = 1, recPageSize = 50;
+  let attLogPage = 1, attLogPageSize = 50;
+  let qrScannerInstance = null, qrScanTarget = "form", qrFacingMode = "environment";
+  let idleLastActivityMs = Date.now(), idleCheckTimer = null, idleCountdownTimer = null, idleWarnOpen = false;
+  const IDLE_LIMIT_MS = 60 * 60 * 1000;
   let editingPermUserIdx = -1;
   let pendingPostLoginMode = "";
 
@@ -1771,10 +2007,43 @@
   // Admin Photo Change State
   let pcTargetRecord = null, pcNewPhotoBase64 = "", pcNewFaceDesc = "", pcStream = null, pcFacingMode = "environment", pcMirrored = false;
 
+  function showLoader(msg = "Loading...") {
+    const el = document.getElementById("global-loader");
+    const txt = document.getElementById("global-loader-text");
+    if (txt) txt.textContent = msg;
+    if (el) el.classList.remove("hidden");
+  }
+  function hideLoader() {
+    const el = document.getElementById("global-loader");
+    if (el) el.classList.add("hidden");
+  }
+
+  function handleSessionExpiredError(errMsg) {
+    if (String(errMsg || "").indexOf("SESSION_EXPIRED:") === -1) return false;
+    currentUser = null;
+    currentAuthToken = "";
+    try {
+      sessionStorage.removeItem("portal_user_" + (ACTIVE_INST_ID || "default"));
+      sessionStorage.removeItem("portal_token_" + (ACTIVE_INST_ID || "default"));
+    } catch (e) {}
+    applyUserPermissionsUI();
+    applyPortalConfigUI();
+    openLoginModal("admin", Boolean(portalConfig.publicLoginEnabled));
+    return true;
+  }
+
   function callServer(action, ...args) {
+    const tokenToSend = currentAuthToken || "";
+    const wrapErr = err => {
+      const msg = (err && err.message) ? err.message : String(err || "Server error");
+      handleSessionExpiredError(msg);
+      throw new Error(msg.replace(/^SESSION_EXPIRED:\s*/i, "").replace(/^ACCESS_DENIED:\s*/i, ""));
+    };
     if (IS_GAS) {
       return new Promise((resolve, reject) => {
-        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).dispatchAction(ACTIVE_INST_ID || "", action, args);
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(e => {
+          try { wrapErr(e); } catch (cleanErr) { reject(cleanErr); }
+        }).dispatchAction(ACTIVE_INST_ID || "", action, args, tokenToSend);
       });
     }
     if (!EXTERNAL_API_URL) {
@@ -1783,8 +2052,11 @@
     return fetch(EXTERNAL_API_URL, {
       method: "POST", credentials: "omit", redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ instituteId: ACTIVE_INST_ID || "", action: action, args: args })
-    }).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || "Server error"); return j.result; });
+      body: JSON.stringify({ instituteId: ACTIVE_INST_ID || "", action: action, args: args, authToken: tokenToSend })
+    }).then(r => r.json()).then(j => {
+      if (!j.ok) wrapErr(new Error(j.error || "Server error"));
+      return j.result;
+    });
   }
 
   function buildInstUrl(page = "", extraParams = {}) {
@@ -2072,6 +2344,7 @@
     toggle("att-viewonly-banner", !(isGuest && g.attViewOnly));
     toggle("att-kiosk-card", isGuest && (!g.attShowKiosk || g.attViewOnly));
     toggle("att-roll-card", isGuest && !g.attShowRollCall);
+    toggle("att-bulk-team-bar", isGuest || !hasOptPerm("canMarkAttendance"));
     toggle("att-logs-card", isGuest && !g.attShowLogs);
     if (isGuest) toggle("att-export-btn", !g.attShowExport);
 
@@ -2113,7 +2386,13 @@
         return;
       }
       currentUser = res.user;
-      try { sessionStorage.setItem("portal_user_" + (ACTIVE_INST_ID || "default"), JSON.stringify(currentUser)); } catch (ex) {}
+      currentAuthToken = res.token || "";
+      idleLastActivityMs = Date.now();
+      try {
+        sessionStorage.setItem("portal_user_" + (ACTIVE_INST_ID || "default"), JSON.stringify(currentUser));
+        sessionStorage.setItem("portal_token_" + (ACTIVE_INST_ID || "default"), currentAuthToken);
+      } catch (ex) {}
+      startIdleWatchdog();
       closeLoginModal();
       applyUserPermissionsUI();
       applyPortalConfigUI();
@@ -2127,8 +2406,16 @@
   }
 
   function logoutUser() {
+    const oldTok = currentAuthToken;
     currentUser = null;
-    try { sessionStorage.removeItem("portal_user_" + (ACTIVE_INST_ID || "default")); } catch (ex) {}
+    currentAuthToken = "";
+    stopIdleWatchdog();
+    document.getElementById("modal-idle-warn").classList.add("hidden");
+    try {
+      sessionStorage.removeItem("portal_user_" + (ACTIVE_INST_ID || "default"));
+      sessionStorage.removeItem("portal_token_" + (ACTIVE_INST_ID || "default"));
+    } catch (ex) {}
+    if (oldTok) { callServer("logoutSession", oldTok).catch(() => {}); }
     applyUserPermissionsUI();
     applyPortalConfigUI();
     showToast("Logged out successfully.");
@@ -2167,21 +2454,29 @@
   };
 
   async function bootInstitutePortal(instId) {
+    showLoader("Portal load ho raha hai...");
     ACTIVE_INST_ID = String(instId || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
     document.getElementById("public-link-text").textContent = buildInstUrl("form");
 
     // Verify institute status before loading data
     const st = await callServer("getInstitutePublicStatus", ACTIVE_INST_ID);
     if (!st || !st.ok) {
+      hideLoader();
       showInstituteBlockedScreen(st ? st.message : "Institute nahi mila.");
       return;
     }
 
-    // Restore per-institute session
+    // Restore per-institute session + backend session token
     currentUser = null;
+    currentAuthToken = "";
     try {
       const savedSession = sessionStorage.getItem("portal_user_" + (ACTIVE_INST_ID || "default"));
-      if (savedSession) currentUser = JSON.parse(savedSession);
+      const savedToken = sessionStorage.getItem("portal_token_" + (ACTIVE_INST_ID || "default"));
+      if (savedSession && savedToken) {
+        currentUser = JSON.parse(savedSession);
+        currentAuthToken = savedToken;
+        startIdleWatchdog();
+      }
     } catch (e) {}
 
     const [cfg, forms] = await Promise.all([
@@ -2200,6 +2495,7 @@
     applyPortalConfigUI();
     applyUserPermissionsUI();
 
+    hideLoader();
     if (portalConfig.publicLoginEnabled && !currentUser) {
       openLoginModal(INITIAL_PAGE || "form", true);
       return;
@@ -2228,11 +2524,30 @@
     document.getElementById("topbar-title").textContent = (meta && meta.brandTitle) || "Multi-Institute Student Portal";
     document.getElementById("view-inst-picker").classList.remove("hidden");
     document.getElementById("picker-brand-title").textContent = (meta && meta.brandTitle) || "Multi-Institute Student Portal";
+    pickerInstitutesCache = (meta && meta.activeInstitutes) || [];
+    filterPickerInstitutes();
+  }
+
+  function filterPickerInstitutes() {
     const chips = document.getElementById("picker-inst-chips");
-    const list = (meta && meta.activeInstitutes) || [];
-    chips.innerHTML = list.map(i =>
-      `<button type="button" class="btn btn-outline btn-sm" onclick="selectInstituteAndGo('${escapeHtml(i.instituteId)}')">${escapeHtml(i.instituteName)} (@${escapeHtml(i.instituteId)})</button>`
-    ).join("");
+    if (!chips) return;
+    const q = (document.getElementById("picker-inst-input") ? document.getElementById("picker-inst-input").value : "").toLowerCase().trim();
+    const list = pickerInstitutesCache.filter(i =>
+      !q || (i.instituteName || "").toLowerCase().includes(q) || (i.instituteId || "").toLowerCase().includes(q)
+    );
+    if (!list.length) {
+      chips.innerHTML = `<div class="small" style="grid-column:1/-1; text-align:center; padding:12px;">Koi matching institute nahi mila — direct code likh kar <strong>Open Portal →</strong> dabayein.</div>`;
+      return;
+    }
+    chips.innerHTML = list.map(i => `
+      <div class="inst-pick-card" onclick="selectInstituteAndGo('${escapeHtml(i.instituteId)}')">
+        <div style="font-weight:800; color:#f8fafc; font-size:14.5px;">${escapeHtml(i.instituteName)}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+          <span class="badge badge-info" style="margin:0;">@${escapeHtml(i.instituteId)}</span>
+          <span style="color:#4ade80; font-size:12px; font-weight:700;">Open →</span>
+        </div>
+      </div>
+    `).join("");
   }
 
   function selectInstituteAndGo(instId) {
@@ -2430,6 +2745,7 @@
         inputHtml = `<div class="aadhaar-row">
           <input type="text" id="fld_aadhaar" name="aadhaar" maxlength="14" placeholder="12-digit Aadhaar Number" oninput="handleAadhaarTyping(this.value); ${depEvt}" onblur="checkSingleFieldUI('aadhaar')" />
           <button type="button" id="btn-form-face-scan" class="btn" onclick="openFaceScanModal('form')">Face Scan</button>
+          <button type="button" class="btn btn-teal" onclick="openQrScanModal('form')">📷 QR</button>
         </div>`;
       } else if (f.type === "textarea") {
         inputHtml = `<textarea id="fld_${f.key}" name="${f.key}" rows="3" oninput="${depEvt}" onblur="checkSingleFieldUI('${f.key}')"></textarea>`;
@@ -3047,7 +3363,7 @@
           <div class="table-wrap">
             <table class="tour-teal-table">
               <thead><tr><th style="width:70px;">SL. NO.</th><th>NAME</th><th>FATHER'S NAME</th><th>MOBILE NO.</th><th>GENDER</th></tr></thead>
-              <tbody>${list.map((s, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.fatherName || "-")}</td><td>${escapeHtml(s.mobile || "-")}</td><td>${escapeHtml(s.gender || "-")}</td></tr>`).join("")}</tbody>
+              <tbody>${list.map((s, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.fatherName || "-")}</td><td>${escapeHtml(formatMobilePublic(s.mobile) || "-")}</td><td>${escapeHtml(s.gender || "-")}</td></tr>`).join("")}</tbody>
             </table>
           </div>
         </div>`;
@@ -3077,7 +3393,7 @@
             <table class="tour-teal-table">
               <thead><tr><th style="width:70px;">SL. NO.</th><th>NAME</th><th>FATHER'S NAME</th><th>MOBILE NO.</th><th>ROLE</th></tr></thead>
               <tbody>
-                ${members.map((m, idx) => `<tr><td>${idx + 1}</td><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.fatherName || "-")}</td><td>${escapeHtml(m.mobile || "-")}</td><td>${m.isStudentLeader ? `<span class="leader-pill">★ GROUP LEADER</span>` : "Member"}</td></tr>`).join("")}
+                ${members.map((m, idx) => `<tr><td>${idx + 1}</td><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.fatherName || "-")}</td><td>${escapeHtml(formatMobilePublic(m.mobile) || "-")}</td><td>${m.isStudentLeader ? `<span class="leader-pill">★ GROUP LEADER</span>` : "Member"}</td></tr>`).join("")}
               </tbody>
             </table>
           </div>
@@ -3140,9 +3456,38 @@
     if (uniqueTeams.includes(prev)) sel.value = prev;
   }
 
+  function updateKioskActionButtons(lastAction, hasStudent) {
+    const btnOut = document.getElementById("btn-att-out");
+    const btnIn = document.getElementById("btn-att-in");
+    if (!btnOut || !btnIn) return;
+    if (!hasStudent) {
+      btnOut.classList.remove("hidden"); btnIn.classList.remove("hidden");
+      btnOut.disabled = true; btnIn.disabled = true;
+      return;
+    }
+    if (lastAction === "CHECK-IN") {
+      // Student abhi IN (Andar) hai -> sirf CHECK-OUT (Exit) dikhega
+      btnOut.classList.remove("hidden"); btnOut.disabled = false;
+      btnIn.classList.add("hidden"); btnIn.disabled = true;
+    } else if (lastAction === "CHECK-OUT") {
+      // Student abhi OUT (Bahar) hai -> sirf CHECK-IN (Entry) dikhega
+      btnIn.classList.remove("hidden"); btnIn.disabled = false;
+      btnOut.classList.add("hidden"); btnOut.disabled = true;
+    } else {
+      // First time / New -> dono CHECK-OUT aur CHECK-IN dikhenge
+      btnOut.classList.remove("hidden"); btnOut.disabled = false;
+      btnIn.classList.remove("hidden"); btnIn.disabled = false;
+    }
+  }
+
   async function handleAttAadhaarInput(val) {
     const clean = val.replace(/\D/g, "");
-    if (clean.length !== 12) return;
+    if (clean.length !== 12) {
+      attSelectedStudent = null;
+      document.getElementById("att-student-card").classList.add("hidden");
+      updateKioskActionButtons("NONE", false);
+      return;
+    }
     const msg = document.getElementById("att-kiosk-msg");
     msg.innerHTML = `<span class="badge badge-info">Student verify ho raha hai...</span>`;
     try {
@@ -3150,14 +3495,16 @@
       if (!res.found) {
         attSelectedStudent = null;
         document.getElementById("att-student-card").classList.add("hidden");
-        document.getElementById("btn-att-in").disabled = true; document.getElementById("btn-att-out").disabled = true;
+        updateKioskActionButtons("NONE", false);
         msg.innerHTML = `<span class="badge badge-err">Is Aadhaar ka student record nahi mila.</span>`; return;
       }
       const stuInAtt = attData.students.find(s => s.aadhaar === clean);
+      const liveAction = (res.lastEntryExit && res.lastEntryExit.action) ? res.lastEntryExit.action : (stuInAtt ? stuInAtt.lastAction : "NONE");
+      const liveTime = (res.lastEntryExit && res.lastEntryExit.timestamp) ? res.lastEntryExit.timestamp : (stuInAtt ? stuInAtt.lastTime : "");
       attSelectedStudent = {
         aadhaar: clean, name: res.data.name || "", mobile: res.data.mobile || "",
         teamTitle: (res.team && res.team.teamTitle) || (stuInAtt && stuInAtt.teamTitle) || "Unassigned",
-        lastAction: stuInAtt ? stuInAtt.lastAction : "NONE", lastTime: stuInAtt ? stuInAtt.lastTime : ""
+        lastAction: liveAction, lastTime: liveTime
       };
       document.getElementById("att-student-card").classList.remove("hidden");
       document.getElementById("att-stu-name").textContent = attSelectedStudent.name;
@@ -3168,14 +3515,26 @@
         ? `<span class="badge badge-err">Currently OUT (${escapeHtml(attSelectedStudent.lastTime)})</span>`
         : attSelectedStudent.lastAction === "CHECK-IN"
           ? `<span class="badge badge-ok">Currently IN (${escapeHtml(attSelectedStudent.lastTime)})</span>`
-          : `<span class="badge badge-info">Not marked yet</span>`;
-      document.getElementById("btn-att-in").disabled = false; document.getElementById("btn-att-out").disabled = false;
-      msg.innerHTML = `<span class="badge badge-ok">Verified! Ab CHECK-OUT ya CHECK-IN dabayein.</span>`;
+          : `<span class="badge badge-info">New / First Time (Not marked yet)</span>`;
+
+      updateKioskActionButtons(attSelectedStudent.lastAction, true);
+
+      if (attSelectedStudent.lastAction === "CHECK-IN") {
+        msg.innerHTML = `<span class="badge badge-warn">Student abhi IN (Andar) hai — sirf CHECK-OUT (Exit) kar sakte hain.</span>`;
+      } else if (attSelectedStudent.lastAction === "CHECK-OUT") {
+        msg.innerHTML = `<span class="badge badge-warn">Student abhi OUT (Bahar) hai — sirf CHECK-IN (Entry) kar sakte hain.</span>`;
+      } else {
+        msg.innerHTML = `<span class="badge badge-ok">New Student Verified! CHECK-OUT ya CHECK-IN me se koi ek chunein.</span>`;
+      }
     } catch (err) { msg.innerHTML = `<span class="badge badge-err">${escapeHtml(err.message)}</span>`; }
   }
 
   async function submitKioskEntryExit(action) {
     if (!attSelectedStudent) return;
+    if (attSelectedStudent.lastAction === action) {
+      const nextAllowed = action === "CHECK-IN" ? "CHECK-OUT (Exit)" : "CHECK-IN (Entry)";
+      return showPopup("err", "Duplicate Action Blocked!", `${attSelectedStudent.name} pehle se ${action} hai.\nAb sirf ${nextAllowed} ho sakta hai.`);
+    }
     const purpose = document.getElementById("att-purpose-input").value.trim() || (action === "CHECK-OUT" ? "Tour / Leave Outing" : "Returned Back");
     const msg = document.getElementById("att-kiosk-msg");
     document.getElementById("btn-att-in").disabled = true; document.getElementById("btn-att-out").disabled = true;
@@ -3184,21 +3543,36 @@
         aadhaar: attSelectedStudent.aadhaar, name: attSelectedStudent.name, mobile: attSelectedStudent.mobile,
         teamTitle: attSelectedStudent.teamTitle, action, purpose, markedBy: currentUser ? currentUser.username : "Portal Kiosk"
       });
+      lastKioskWhatsAppData = { name: attSelectedStudent.name, mobile: attSelectedStudent.mobile, team: attSelectedStudent.teamTitle, action, purpose, timestamp: res.log.timestamp };
+      const waBox = document.getElementById("att-kiosk-wa-box");
+      if (waBox) waBox.classList.toggle("hidden", !attSelectedStudent.mobile);
       showPopup("ok", action === "CHECK-OUT" ? "CHECK-OUT Marked!" : "CHECK-IN Marked!", `${attSelectedStudent.name}\nStatus: ${action}\nTime: ${res.log.timestamp}`);
       msg.innerHTML = `<span class="badge badge-ok">${escapeHtml(attSelectedStudent.name)} marked ${action} (${escapeHtml(res.log.timestamp)})</span>`;
       document.getElementById("att-aadhaar-input").value = ""; document.getElementById("att-purpose-input").value = "";
       document.getElementById("att-student-card").classList.add("hidden"); attSelectedStudent = null;
+      updateKioskActionButtons("NONE", false);
       await loadAttendanceData();
     } catch (err) {
       msg.innerHTML = `<span class="badge badge-err">${escapeHtml(err.message)}</span>`;
-      document.getElementById("btn-att-in").disabled = false; document.getElementById("btn-att-out").disabled = false;
+      await showPopup("err", "Action Not Allowed!", err.message);
+      await loadAttendanceData();
+      if (attSelectedStudent) {
+        const refreshed = attData.students.find(s => s.aadhaar === attSelectedStudent.aadhaar);
+        if (refreshed) attSelectedStudent.lastAction = refreshed.lastAction;
+        updateKioskActionButtons(attSelectedStudent.lastAction, true);
+      }
     }
   }
 
-  async function quickMarkRollCall(aadhaar, action) {
+  async function quickMarkRollCall(aadhaar, action, btnEl) {
     if (currentUser && !hasOptPerm("canMarkAttendance")) return showPopup("err", "Error", "Aapko Entry/Exit mark karne ki permission nahi hai.");
     const stu = attData.students.find(s => s.aadhaar === aadhaar);
     if (!stu) return;
+    if (stu.lastAction === action) {
+      const nextAllowed = action === "CHECK-IN" ? "OUT (Exit)" : "IN (Entry)";
+      return showPopup("err", "Duplicate Action Blocked!", `${stu.name} pehle se ${action} hai.\nAb sirf ${nextAllowed} ho sakta hai.`);
+    }
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "..."; }
     const purpose = document.getElementById("att-purpose-input").value.trim() || (action === "CHECK-OUT" ? "Tour / Leave Exit" : "Returned Entry");
     try {
       const res = await callServer("logEntryExit", {
@@ -3207,7 +3581,10 @@
       });
       showToast(`${stu.name}: ${action} (${res.log.timestamp})`);
       await loadAttendanceData();
-    } catch (err) { showPopup("err", "Error", "Error: " + err.message); }
+    } catch (err) {
+      await showPopup("err", "Action Blocked!", err.message);
+      await loadAttendanceData();
+    }
   }
 
   function renderAttendanceRollCall() {
@@ -3222,49 +3599,106 @@
       (!q || (s.name || "").toLowerCase().includes(q) || (s.mobile || "").includes(q))
     );
     if (!rows.length) { tbody.innerHTML = `<tr><td colspan="3" class="small">Koi student nahi mila.</td></tr>`; return; }
+    const isGuestVO = !currentUser && portalConfig.guestAccess && portalConfig.guestAccess.attViewOnly;
     tbody.innerHTML = rows.map(s => {
       const stHtml = s.lastAction === "CHECK-OUT"
         ? `<span class="badge badge-err" style="margin:0;">OUT</span><div class="small">${escapeHtml(s.lastTime)}</div>`
         : s.lastAction === "CHECK-IN"
           ? `<span class="badge badge-ok" style="margin:0;">IN</span><div class="small">${escapeHtml(s.lastTime)}</div>`
           : `<span class="badge badge-info" style="margin:0;">New</span>`;
+
+      let actionBtns = `<span class="small">View Only</span>`;
+      if (!isGuestVO) {
+        if (s.lastAction === "CHECK-IN") {
+          // Pehle se IN hai -> sirf OUT button dikhega
+          actionBtns = `<button type="button" class="btn btn-red btn-sm" onclick="quickMarkRollCall('${escapeHtml(s.aadhaar)}','CHECK-OUT',this)">OUT (Exit)</button>`;
+        } else if (s.lastAction === "CHECK-OUT") {
+          // Pehle se OUT hai -> sirf IN button dikhega
+          actionBtns = `<button type="button" class="btn btn-green btn-sm" onclick="quickMarkRollCall('${escapeHtml(s.aadhaar)}','CHECK-IN',this)">IN (Entry)</button>`;
+        } else {
+          // First time / New -> dono OUT aur IN dikhenge
+          actionBtns = `<div style="display:flex; gap:4px;"><button type="button" class="btn btn-red btn-sm" onclick="quickMarkRollCall('${escapeHtml(s.aadhaar)}','CHECK-OUT',this)">OUT</button><button type="button" class="btn btn-green btn-sm" onclick="quickMarkRollCall('${escapeHtml(s.aadhaar)}','CHECK-IN',this)">IN</button></div>`;
+        }
+      }
+
       return `<tr>
-        <td><strong>${escapeHtml(s.name)}</strong><div class="small">${escapeHtml(s.teamTitle)} • ${escapeHtml(s.mobile)}</div></td>
+        <td><strong>${escapeHtml(s.name)}</strong><div class="small">${escapeHtml(s.teamTitle)} • ${escapeHtml(formatMobilePublic(s.mobile))}</div></td>
         <td>${stHtml}</td>
-        <td>${(!currentUser && portalConfig.guestAccess && portalConfig.guestAccess.attViewOnly) ? `<span class="small">View Only</span>` : `<div style="display:flex; gap:4px;"><button type="button" class="btn btn-red btn-sm" onclick="quickMarkRollCall('${escapeHtml(s.aadhaar)}','CHECK-OUT')">OUT</button><button type="button" class="btn btn-green btn-sm" onclick="quickMarkRollCall('${escapeHtml(s.aadhaar)}','CHECK-IN')">IN</button></div>`}</td>
+        <td>${actionBtns}</td>
       </tr>`;
     }).join("");
+  }
+
+  function ddmmyyyyToYmd(str) {
+    const m = String(str || "").match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+  }
+
+  function getFilteredAttLogs(isAdmin) {
+    const qEl = document.getElementById(isAdmin ? "admin-att-search" : "att-log-search");
+    const fromEl = document.getElementById(isAdmin ? "admin-att-from" : "att-date-from");
+    const toEl = document.getElementById(isAdmin ? "admin-att-to" : "att-date-to");
+    const q = (qEl ? qEl.value : "").toLowerCase().trim();
+    const fromD = fromEl ? fromEl.value : "";
+    const toD = toEl ? toEl.value : "";
+    return attData.logs.filter(l => {
+      const ymd = ddmmyyyyToYmd(l.date || l.timestamp);
+      if (fromD && ymd && ymd < fromD) return false;
+      if (toD && ymd && ymd > toD) return false;
+      if (!q) return true;
+      return (l.name || "").toLowerCase().includes(q) || (l.date || "").toLowerCase().includes(q) ||
+        (l.teamTitle || "").toLowerCase().includes(q) || (l.action || "").toLowerCase().includes(q) ||
+        (l.purpose || "").toLowerCase().includes(q);
+    });
   }
 
   function renderAttendanceLogsTable(tbodyId, searchInputId, showFullCols = false) {
     const tbody = document.getElementById(tbodyId);
     if (!tbody) return;
-    const qEl = document.getElementById(searchInputId);
-    const q = (qEl ? qEl.value : "").toLowerCase().trim();
-    const filtered = attData.logs.filter(l =>
-      !q || (l.name || "").toLowerCase().includes(q) || (l.date || "").toLowerCase().includes(q) ||
-      (l.teamTitle || "").toLowerCase().includes(q) || (l.action || "").toLowerCase().includes(q) || (l.purpose || "").toLowerCase().includes(q)
-    );
-    if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="${showFullCols ? 9 : 6}" class="small">Abhi koi Entry/Exit log nahi hai.</td></tr>`; return; }
-    tbody.innerHTML = filtered.map(l => {
+    const filtered = getFilteredAttLogs(showFullCols);
+    if (!showFullCols) {
+      const durBox = document.getElementById("att-duration-box-public");
+      if (durBox && !durBox.classList.contains("hidden")) renderDurationReportTable("public");
+    } else {
+      const durBoxA = document.getElementById("att-duration-box-admin");
+      if (durBoxA && !durBoxA.classList.contains("hidden")) renderDurationReportTable("admin");
+    }
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="${showFullCols ? 9 : 7}" class="small">Abhi koi Entry/Exit log nahi hai.</td></tr>`;
+      if (!showFullCols) renderPagerHtml("att-logs-pager", 0, 1, attLogPageSize, "attLog");
+      return;
+    }
+
+    let pageSlice = filtered;
+    if (!showFullCols) {
+      const totalPages = attLogPageSize > 0 ? Math.max(1, Math.ceil(filtered.length / attLogPageSize)) : 1;
+      if (attLogPage > totalPages) attLogPage = totalPages;
+      const start = attLogPageSize > 0 ? (attLogPage - 1) * attLogPageSize : 0;
+      pageSlice = attLogPageSize > 0 ? filtered.slice(start, start + attLogPageSize) : filtered;
+      renderPagerHtml("att-logs-pager", filtered.length, attLogPage, attLogPageSize, "attLog");
+    }
+
+    const canDelLog = !currentUser || hasOptPerm("canDeleteLogs");
+    tbody.innerHTML = pageSlice.map(l => {
       const badge = l.action === "CHECK-OUT" ? `<span class="badge badge-err" style="margin:0;">CHECK-OUT</span>` : `<span class="badge badge-ok" style="margin:0;">CHECK-IN</span>`;
-      const canDelLog = !currentUser || hasOptPerm("canDeleteLogs");
+      const waBtn = l.mobile ? `<button type="button" class="btn btn-wa btn-sm" title="WhatsApp Alert" onclick="sendLogWhatsApp('${escapeHtml(l.mobile)}','${escapeHtml(l.name)}','${escapeHtml(l.action)}','${escapeHtml(l.timestamp)}','${escapeHtml(l.purpose)}')">💬</button>` : "";
       return showFullCols
-        ? `<tr><td class="small">${escapeHtml(l.logId)}</td><td>${escapeHtml(l.timestamp)}</td><td>${badge}</td><td>${escapeHtml(l.aadhaar)}</td><td><strong>${escapeHtml(l.name)}</strong></td><td>${escapeHtml(l.teamTitle || "-")}</td><td>${escapeHtml(l.mobile)}</td><td class="small">${escapeHtml(l.purpose || "-")}</td><td>${canDelLog ? `<button type="button" class="btn btn-red btn-sm" onclick="deleteEntryExitLogAdmin('${escapeHtml(l.logId)}')">❌</button>` : "-"}</td></tr>`
-        : `<tr><td>${escapeHtml(l.timestamp)}</td><td>${badge}</td><td><strong>${escapeHtml(l.name)}</strong></td><td>${escapeHtml(l.teamTitle || "-")}</td><td>${escapeHtml(l.mobile)}</td><td class="small">${escapeHtml(l.purpose || "-")}</td></tr>`;
+        ? `<tr><td class="small">${escapeHtml(l.logId)}</td><td>${escapeHtml(l.timestamp)}</td><td>${badge}</td><td>${escapeHtml(l.aadhaar)}</td><td><strong>${escapeHtml(l.name)}</strong></td><td>${escapeHtml(l.teamTitle || "-")}</td><td>${escapeHtml(l.mobile)}</td><td class="small">${escapeHtml(l.purpose || "-")}</td><td><div style="display:flex;gap:4px;">${waBtn}${canDelLog ? `<button type="button" class="btn btn-red btn-sm" onclick="deleteEntryExitLogAdmin('${escapeHtml(l.logId)}')">❌</button>` : ""}</div></td></tr>`
+        : `<tr><td>${escapeHtml(l.timestamp)}</td><td>${badge}</td><td><strong>${escapeHtml(l.name)}</strong></td><td>${escapeHtml(l.teamTitle || "-")}</td><td>${escapeHtml(formatMobilePublic(l.mobile))}</td><td class="small">${escapeHtml(l.purpose || "-")}</td><td>${currentUser ? waBtn : "-"}</td></tr>`;
     }).join("");
   }
 
-  function exportEntryExitExcel() {
-    if (!attData.logs.length) return showPopup("warn", "Notice", "Export karne ke liye koi log nahi hai.");
-    const rows = attData.logs.map((l, i) => ({
+  function exportEntryExitExcel(isAdmin = false) {
+    const src = getFilteredAttLogs(isAdmin);
+    if (!src.length) return showPopup("warn", "Notice", "Export karne ke liye koi log nahi hai.");
+    const rows = src.map((l, i) => ({
       "SL": i + 1, "Log_ID": l.logId, "Date": l.date, "Timestamp": l.timestamp,
       "Action": l.action, "Aadhaar": l.aadhaar, "Name": l.name, "Team": l.teamTitle, "Mobile": l.mobile, "Purpose": l.purpose, "Marked_By": l.markedBy
     }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Entry_Exit_Logs");
     XLSX.writeFile(wb, "Student_Entry_Exit_Logs.xlsx");
-    showToast("Entry/Exit Logs Excel download ho gaya!");
+    showToast(`${rows.length} Entry/Exit Logs Excel download ho gaya!`);
   }
 
   // ================= ADVANCE MULTI-QUIZ HD ENGINE (PUBLIC + ADMIN) =================
@@ -3644,6 +4078,13 @@
     document.getElementById("quiz-stat-skip").textContent = skipCnt;
     document.getElementById("quiz-stat-time").textContent = timeSec + "s";
 
+    lastQuizResultData = {
+      studentName: quizPlayer.name, mobile: quizPlayer.mobile, teamTitle: quizPlayer.teamTitle,
+      quizTitle: meta.title, score: earnedPts, total: totalPts, percent: pct, status: status,
+      timeSec: timeSec, dateStr: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+    };
+    const certBtn = document.getElementById("btn-quiz-cert");
+    if (certBtn) certBtn.classList.toggle("hidden", status !== "PASS");
     document.getElementById("btn-toggle-review").classList.toggle("hidden", !meta.showReview);
     document.getElementById("quiz-result-lb-wrap").classList.toggle("hidden", !meta.showLeaderboard);
 
@@ -4072,6 +4513,7 @@
     setChk("ga-quiz-play", g.quizAllowPlay !== false);
     setChk("ga-quiz-lb", g.quizShowLeaderboard !== false);
     setChk("ga-quiz-print", g.quizShowPrint !== false);
+    setChk("ga-mask-mobile", Boolean(g.maskGuestMobile));
   }
 
   function readGuestAccessFromInputs() {
@@ -4090,7 +4532,8 @@
       attShowExport: getChk("ga-att-exp"),
       quizAllowPlay: getChk("ga-quiz-play"),
       quizShowLeaderboard: getChk("ga-quiz-lb"),
-      quizShowPrint: getChk("ga-quiz-print")
+      quizShowPrint: getChk("ga-quiz-print"),
+      maskGuestMobile: getChk("ga-mask-mobile")
     };
   }
 
@@ -4100,14 +4543,14 @@
         formViewOnly: true, formAllowFaceScan: false, cformAllowSubmit: false,
         tourShowSearch: true, tourShowPrint: false, tourShowExport: false,
         attViewOnly: true, attShowKiosk: false, attShowRollCall: true, attShowLogs: true, attShowExport: false,
-        quizAllowPlay: false, quizShowLeaderboard: true, quizShowPrint: false
+        quizAllowPlay: false, quizShowLeaderboard: true, quizShowPrint: false, maskGuestMobile: true
       };
     } else {
       portalConfig.guestAccess = {
         formViewOnly: false, formAllowFaceScan: true, cformAllowSubmit: true,
         tourShowSearch: true, tourShowPrint: true, tourShowExport: true,
         attViewOnly: false, attShowKiosk: true, attShowRollCall: true, attShowLogs: true, attShowExport: true,
-        quizAllowPlay: true, quizShowLeaderboard: true, quizShowPrint: true
+        quizAllowPlay: true, quizShowLeaderboard: true, quizShowPrint: true, maskGuestMobile: false
       };
     }
     populateGuestAccessCheckboxes();
@@ -4734,8 +5177,17 @@
     const canEditRec = !currentUser || hasOptPerm("canEditRecords");
     const canDelRec = !currentUser || hasOptPerm("canDeleteRecords");
     head.innerHTML = `<tr><th style="width:36px;text-align:center;"><input type="checkbox" id="records-select-all" class="chk" ${allChk ? "checked" : ""} onchange="toggleSelectAll(this)" /></th><th>Aadhaar</th><th>Name</th><th>DOB</th><th>Gender</th><th>Mobile</th><th>Address</th><th>Face AI</th><th>PDF / Photo</th><th>Actions</th></tr>`;
-    if (!filtered.length) { body.innerHTML = `<tr><td colspan="10" class="small">Koi record nahi mila.</td></tr>`; updateSelectedBadge(); return; }
-    body.innerHTML = filtered.map(r => `<tr>
+    if (!filtered.length) {
+      body.innerHTML = `<tr><td colspan="10" class="small">Koi record nahi mila.</td></tr>`;
+      renderPagerHtml("records-pager", 0, 1, recPageSize, "rec");
+      updateSelectedBadge(); return;
+    }
+    const totalPages = recPageSize > 0 ? Math.max(1, Math.ceil(filtered.length / recPageSize)) : 1;
+    if (recPage > totalPages) recPage = totalPages;
+    const startIdx = recPageSize > 0 ? (recPage - 1) * recPageSize : 0;
+    const pageRows = recPageSize > 0 ? filtered.slice(startIdx, startIdx + recPageSize) : filtered;
+    renderPagerHtml("records-pager", filtered.length, recPage, recPageSize, "rec");
+    body.innerHTML = pageRows.map(r => `<tr>
       <td style="text-align:center;"><input type="checkbox" class="chk rec-chk" ${selectedAadhaars.has(r.aadhaar) ? "checked" : ""} onchange="toggleRowSelect('${escapeHtml(r.aadhaar)}', this)" /></td>
       <td>${escapeHtml(r.aadhaar)}</td><td><strong>${escapeHtml(r.name)}</strong></td><td>${escapeHtml(r.dob)}</td><td>${escapeHtml(r.gender || "-")}</td><td>${escapeHtml(r.mobile)}</td><td class="small">${escapeHtml(r.address)}</td>
       <td>${r.Has_Face === "Yes" ? `<span class="badge badge-ok" style="margin:0;">Ready</span>` : `<span class="badge badge-warn" style="margin:0;">Missing</span>`}</td>
@@ -5103,6 +5555,537 @@
         await showPopup("ok", "Already Clean!", "Master sheet me koi extra/unused tab nahi mila.");
       }
     } catch (err) { await showPopup("err", "Error", err.message); }
+  }
+
+
+  // ================= PRIVACY MASKING + WHATSAPP ALERT ENGINE =================
+  function formatMobilePublic(mob) {
+    const raw = String(mob || "").trim();
+    if (!raw) return "";
+    if (currentUser) return raw;
+    if (portalConfig.guestAccess && portalConfig.guestAccess.maskGuestMobile) {
+      const d = raw.replace(/\D/g, "");
+      if (d.length >= 6) return d.slice(0, 2) + "X".repeat(d.length - 4) + d.slice(-2);
+    }
+    return raw;
+  }
+
+  function openWhatsAppMsg(mobile, msgText) {
+    let digits = String(mobile || "").replace(/\D/g, "");
+    if (!digits) return showPopup("warn", "No Mobile Number", "Is student ka mobile number available nahi hai.");
+    if (digits.length === 10) digits = "91" + digits;
+    const url = `https://wa.me/${digits}?text=${encodeURIComponent(msgText)}`;
+    window.open(url, "_blank", "noopener");
+  }
+
+  function sendLogWhatsApp(mobile, name, action, timestamp, purpose) {
+    const inst = portalConfig.portalTitle || "Student Portal";
+    const statusTxt = action === "CHECK-OUT" ? "CHECK-OUT (Bahar / Exit)" : "CHECK-IN (Wapas / Entry)";
+    const msg = `*${inst} — Entry/Exit Alert*\n\nStudent: *${name}*\nStatus: *${statusTxt}*\nDate & Time: ${timestamp}\nReason: ${purpose || "-"}\n\n— Automated Portal Notice`;
+    openWhatsAppMsg(mobile, msg);
+  }
+
+  function sendLastKioskWhatsApp() {
+    if (!lastKioskWhatsAppData) return;
+    const d = lastKioskWhatsAppData;
+    sendLogWhatsApp(d.mobile, d.name, d.action, d.timestamp, d.purpose);
+  }
+
+  function shareQuizResultWhatsApp() {
+    if (!lastQuizResultData) return;
+    const r = lastQuizResultData;
+    const inst = portalConfig.portalTitle || "Student Portal";
+    const msg = `*${inst} — HD Quiz Scorecard*\n\nQuiz: *${r.quizTitle}*\nStudent: *${r.studentName}*\nScore: *${r.score}/${r.total} (${r.percent}%)*\nResult: *${r.status}*\nTime Taken: ${r.timeSec}s`;
+    if (r.mobile && r.mobile.replace(/\D/g, "").length >= 10) {
+      openWhatsAppMsg(r.mobile, msg);
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    }
+  }
+
+  // ================= 1-CLICK FULL TEAM ENTRY / EXIT (TOUR BUS MODE) =================
+  async function bulkMarkTeamEntryExit(action) {
+    if (!currentUser || !hasOptPerm("canMarkAttendance")) {
+      return showPopup("err", "Permission Denied", "Full Team Entry/Exit sirf authorized Admin/Staff kar sakte hain.");
+    }
+    const team = document.getElementById("att-team-filter").value || "ALL";
+    const teamLabel = team === "ALL" ? "SABHI TEAMS (All Students)" : team;
+    const purpose = document.getElementById("att-purpose-input").value.trim() || (action === "CHECK-OUT" ? "Full Team Tour Bus Exit" : "Full Team Tour Return");
+    const ok = await showConfirm(
+      `Mark Full Team ${action}?`,
+      `Team: ${teamLabel}\nAction: ${action}\nReason: ${purpose}\n\n(Jo students pehle se ${action} hain wo automatically skip ho jayenge.)`,
+      `Mark ${action}`,
+      action === "CHECK-OUT"
+    );
+    if (!ok) return;
+    showLoader(`Marking ${teamLabel} as ${action}...`);
+    try {
+      const res = await callServer("bulkLogTeamEntryExit", team, action, purpose, currentUser.username);
+      hideLoader();
+      await loadAttendanceData();
+      await showPopup("ok", `Full Team ${action} Done!`, `Team: ${teamLabel}\nMarked: ${res.markedCount} students\nAuto-Skipped (Already ${action}): ${res.skippedCount}\nTime: ${res.timestamp}`);
+    } catch (err) {
+      hideLoader();
+      await showPopup("err", "Bulk Mark Error", err.message);
+    }
+  }
+
+  // ================= OUT-DURATION REPORT CALCULATOR (DATE RANGE) =================
+  function parseLogTimestampMs(tsStr) {
+    const m = String(tsStr || "").match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?/i);
+    if (!m) return 0;
+    let hr = parseInt(m[4], 10);
+    const min = parseInt(m[5], 10), sec = parseInt(m[6] || "0", 10);
+    const ap = (m[7] || "").toLowerCase();
+    if (ap === "pm" && hr < 12) hr += 12;
+    if (ap === "am" && hr === 12) hr = 0;
+    return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10), hr, min, sec).getTime();
+  }
+
+  function formatDurationMinutes(totalMin) {
+    const m = Math.max(0, Math.round(totalMin));
+    if (m < 60) return `${m}m`;
+    const hrs = Math.floor(m / 60), rem = m % 60;
+    if (hrs < 24) return `${hrs}h ${rem}m`;
+    const days = Math.floor(hrs / 24), rHrs = hrs % 24;
+    return `${days}d ${rHrs}h ${rem}m`;
+  }
+
+  function computeOutDurationRows(scope) {
+    const isAdmin = scope === "admin";
+    const logsDesc = getFilteredAttLogs(isAdmin);
+    const logsAsc = logsDesc.slice().reverse();
+    const map = {};
+
+    logsAsc.forEach(l => {
+      const key = l.aadhaar || l.name;
+      if (!key) return;
+      if (!map[key]) {
+        map[key] = { name: l.name, teamTitle: l.teamTitle || "-", mobile: l.mobile || "", tripsOut: 0, totalOutMs: 0, openOutMs: 0, lastAction: "NONE" };
+      }
+      const st = map[key];
+      const tMs = parseLogTimestampMs(l.timestamp);
+      if (l.action === "CHECK-OUT") {
+        st.tripsOut++;
+        if (tMs) st.openOutMs = tMs;
+        st.lastAction = "CHECK-OUT";
+      } else if (l.action === "CHECK-IN") {
+        if (st.openOutMs && tMs > st.openOutMs) st.totalOutMs += (tMs - st.openOutMs);
+        st.openOutMs = 0;
+        st.lastAction = "CHECK-IN";
+      }
+    });
+
+    const nowMs = Date.now();
+    return Object.values(map).map(st => {
+      let ms = st.totalOutMs;
+      if (st.openOutMs && nowMs > st.openOutMs) ms += (nowMs - st.openOutMs);
+      return {
+        name: st.name, teamTitle: st.teamTitle, mobile: st.mobile,
+        tripsOut: st.tripsOut, totalOutMin: Math.round(ms / 60000),
+        durationText: formatDurationMinutes(ms / 60000),
+        status: st.lastAction
+      };
+    }).sort((a, b) => b.totalOutMin - a.totalOutMin);
+  }
+
+  function toggleDurationReportBox(scope) {
+    const box = document.getElementById("att-duration-box-" + scope);
+    if (!box) return;
+    box.classList.toggle("hidden");
+    if (!box.classList.contains("hidden")) renderDurationReportTable(scope);
+  }
+
+  function renderDurationReportTable(scope) {
+    const tbody = document.getElementById("att-duration-body-" + scope);
+    if (!tbody) return;
+    const rows = computeOutDurationRows(scope);
+    if (!rows.length) { tbody.innerHTML = `<tr><td colspan="6" class="small">Selected date range me koi log nahi mila.</td></tr>`; return; }
+    tbody.innerHTML = rows.map(r => `<tr>
+      <td><strong>${escapeHtml(r.name)}</strong></td>
+      <td class="small">${escapeHtml(r.teamTitle)}</td>
+      <td>${escapeHtml(scope === "admin" ? r.mobile : formatMobilePublic(r.mobile))}</td>
+      <td><strong>${r.tripsOut}</strong></td>
+      <td><strong style="color:#fde047;">${escapeHtml(r.durationText)}</strong></td>
+      <td><span class="badge ${r.status === 'CHECK-OUT' ? 'badge-err' : 'badge-ok'}" style="margin:0;">${r.status === 'CHECK-OUT' ? 'Currently OUT' : 'IN'}</span></td>
+    </tr>`).join("");
+  }
+
+  function exportDurationReportExcel(scope) {
+    const rows = computeOutDurationRows(scope);
+    if (!rows.length) return showPopup("warn", "No Data", "Export karne ke liye koi duration data nahi hai.");
+    const clean = rows.map((r, i) => ({
+      SL: i + 1, Name: r.name, Team: r.teamTitle, Mobile: r.mobile,
+      Trips_Out: r.tripsOut, Total_Out_Time: r.durationText, Total_Out_Minutes: r.totalOutMin, Current_Status: r.status
+    }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(clean), "Out_Duration_Report");
+    XLSX.writeFile(wb, `Out_Duration_Report_${ACTIVE_INST_ID || "portal"}.xlsx`);
+    showToast("Out-Duration Excel report download ho gayi!");
+  }
+
+  // ================= REUSABLE PAGINATION ENGINE (RECORDS & LOGS) =================
+  function renderPagerHtml(containerId, totalRows, currPage, pageSize, kind) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (!totalRows) { el.innerHTML = ""; return; }
+    const totalPages = pageSize > 0 ? Math.max(1, Math.ceil(totalRows / pageSize)) : 1;
+    const startNum = pageSize > 0 ? ((currPage - 1) * pageSize + 1) : 1;
+    const endNum = pageSize > 0 ? Math.min(totalRows, currPage * pageSize) : totalRows;
+    el.innerHTML = `
+      <div class="small">Showing <strong>${startNum}-${endNum}</strong> of <strong>${totalRows}</strong></div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span class="small">Rows:</span>
+        <select onchange="changeTablePageSize('${kind}', parseInt(this.value,10))">
+          ${[25, 50, 100, 0].map(n => `<option value="${n}" ${pageSize === n ? "selected" : ""}>${n === 0 ? "All" : n}</option>`).join("")}
+        </select>
+        <button type="button" class="btn btn-outline btn-sm" ${currPage <= 1 ? "disabled" : ""} onclick="changeTablePage('${kind}', ${currPage - 1})">◀ Prev</button>
+        <span class="small">Page <strong>${currPage}/${totalPages}</strong></span>
+        <button type="button" class="btn btn-outline btn-sm" ${currPage >= totalPages ? "disabled" : ""} onclick="changeTablePage('${kind}', ${currPage + 1})">Next ▶</button>
+      </div>
+    `;
+  }
+
+  function changeTablePageSize(kind, sz) {
+    if (kind === "rec") { recPageSize = sz; recPage = 1; renderRecordsTable(); }
+    else { attLogPageSize = sz; attLogPage = 1; renderAttendanceLogsTable("att-logs-body", "att-log-search", false); }
+  }
+
+  function changeTablePage(kind, pg) {
+    if (kind === "rec") { recPage = Math.max(1, pg); renderRecordsTable(); }
+    else { attLogPage = Math.max(1, pg); renderAttendanceLogsTable("att-logs-body", "att-log-search", false); }
+  }
+
+  // ================= BULK EXCEL IMPORT, BULK DELETE & FULL BACKUP =================
+  function downloadRecordsSampleExcel() {
+    const sampleObj = {};
+    formFields.filter(f => f.active).forEach(f => {
+      if (f.key === "aadhaar") sampleObj[f.key] = "999988887777";
+      else if (f.key === "name") sampleObj[f.key] = "RAVI KUMAR";
+      else if (f.key === "dob") sampleObj[f.key] = "15/08/2002";
+      else if (f.key === "gender") sampleObj[f.key] = "Male";
+      else if (f.key === "mobile") sampleObj[f.key] = "9876543210";
+      else if (f.key === "address") sampleObj[f.key] = "S/O RAMESH KUMAR, RAMGARH, JHARKHAND 829117";
+      else sampleObj[f.key] = "";
+    });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([sampleObj]), "Students_Import");
+    XLSX.writeFile(wb, `Student_Import_Sample_${ACTIVE_INST_ID || "portal"}.xlsx`);
+    showToast("Sample Student Import Excel download ho gaya!");
+  }
+
+  async function handleRecordsImportExcel(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    showLoader("Excel file read & import ho rahi hai...");
+    try {
+      const data = await file.arrayBuffer();
+      const wb = XLSX.read(data, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const raw = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      if (!raw.length) { hideLoader(); return showPopup("warn", "Empty Sheet", "Excel sheet me koi data row nahi mili."); }
+
+      const res = await callServer("bulkImportRecords", raw);
+      hideLoader();
+      await loadAllRecords();
+      await showPopup("ok", "Excel Import Complete!", `New Added: ${res.added}\nUpdated: ${res.updated}\nSkipped (Invalid ID / Limit): ${res.skipped}`);
+    } catch (err) {
+      hideLoader();
+      await showPopup("err", "Import Failed", err.message);
+    }
+    e.target.value = "";
+  }
+
+  async function bulkDeleteSelectedRecords() {
+    if (!selectedAadhaars.size) return showPopup("warn", "Select Records", "Bulk Delete ke liye pehle checkboxes select karein.");
+    const ok = await showConfirm(
+      `Delete ${selectedAadhaars.size} Selected Records?`,
+      `Kya aap selected ${selectedAadhaars.size} student records ko Google Sheet se permanently delete karna chahte hain?`,
+      `Delete ${selectedAadhaars.size} Records`,
+      true
+    );
+    if (!ok) return;
+    showLoader(`Deleting ${selectedAadhaars.size} records...`);
+    try {
+      const res = await callServer("bulkDeleteRecords", Array.from(selectedAadhaars));
+      selectedAadhaars.clear();
+      cachedFaceIndex = null;
+      hideLoader();
+      await loadAllRecords();
+      await showPopup("ok", "Bulk Delete Complete!", `${res.deletedCount} student records successfully delete ho gaye.`);
+    } catch (err) {
+      hideLoader();
+      await showPopup("err", "Bulk Delete Error", err.message);
+    }
+  }
+
+  async function downloadFullInstituteBackup() {
+    showLoader("Full Institute Backup taiyaar ho raha hai...");
+    try {
+      const res = await callServer("getFullBackupData");
+      const wb = XLSX.utils.book_new();
+      const names = Object.keys(res.sheets || {});
+      if (!names.length) { hideLoader(); return showPopup("warn", "Empty DB", "Backup ke liye koi sheet data nahi mila."); }
+      names.forEach(shName => {
+        const rows = res.sheets[shName];
+        const ws = rows.length ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([["Empty"]]);
+        XLSX.utils.book_append_sheet(wb, ws, shName.replace(/[\\\/\?\*\[\]:]/g, "").slice(0, 31));
+      });
+      const fileName = `${res.instituteId || "portal"}_Full_Backup_${res.exportedAt || "data"}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      hideLoader();
+      await showPopup("ok", "Backup Downloaded!", `${names.length} sheets ka complete backup download ho gaya:\n${fileName}`);
+    } catch (err) {
+      hideLoader();
+      await showPopup("err", "Backup Error", err.message);
+    }
+  }
+
+  // ================= QR CODE SCANNER (1-SECOND SCAN IN LOW LIGHT) =================
+  async function openQrScanModal(target = "form") {
+    if (typeof Html5Qrcode === "undefined") {
+      return showPopup("err", "Library Missing", "QR Scanner library load nahi hui — internet check karein.");
+    }
+    qrScanTarget = target;
+    document.getElementById("modal-qr-scan").classList.remove("hidden");
+    await startQrScannerStream();
+  }
+
+  async function startQrScannerStream() {
+    await stopQrScannerStream();
+    const st = document.getElementById("qr-scan-status");
+    st.textContent = "Camera start ho raha hai...";
+    try {
+      qrScannerInstance = new Html5Qrcode("qr-reader-box");
+      await qrScannerInstance.start(
+        { facingMode: qrFacingMode },
+        { fps: 12, qrbox: { width: 220, height: 220 } },
+        decodedText => onQrDecodedSuccess(decodedText),
+        () => {}
+      );
+      st.textContent = "Ready! Student ID Card ka QR Code camera ke saamne layein.";
+    } catch (err) {
+      st.innerHTML = `<span style="color:#f87171;">Camera Error: ${escapeHtml(err.message || err)}</span>`;
+    }
+  }
+
+  async function stopQrScannerStream() {
+    if (qrScannerInstance) {
+      try { await qrScannerInstance.stop(); } catch (e) {}
+      try { await qrScannerInstance.clear(); } catch (e) {}
+      qrScannerInstance = null;
+    }
+  }
+
+  async function switchQrCamera() {
+    qrFacingMode = qrFacingMode === "environment" ? "user" : "environment";
+    await startQrScannerStream();
+  }
+
+  async function closeQrScanModal() {
+    await stopQrScannerStream();
+    document.getElementById("modal-qr-scan").classList.add("hidden");
+  }
+
+  async function onQrDecodedSuccess(rawText) {
+    const str = String(rawText || "");
+    const mUid = str.match(/UID[:=](\d{12})/i) || str.match(/(\d{12})/);
+    if (!mUid) {
+      document.getElementById("qr-scan-status").innerHTML = `<span style="color:#fbbf24;">Valid Student QR nahi mila (${escapeHtml(str.slice(0, 24))}).</span>`;
+      return;
+    }
+    const cleanId = mUid[1];
+    await closeQrScanModal();
+    showToast("QR Scanned Successfully!");
+    if (qrScanTarget === "attendance") {
+      const i = document.getElementById("att-aadhaar-input"); if (i) { i.value = cleanId; handleAttAadhaarInput(cleanId); }
+    } else if (qrScanTarget === "quiz") {
+      const i = document.getElementById("quiz-aadhaar-input"); if (i) { i.value = cleanId; handleQuizAadhaarInput(cleanId); }
+    } else if (qrScanTarget === "cform") {
+      const i = document.getElementById("cform-aadhaar-sync"); if (i) { i.value = cleanId; handleCustomFormAadhaarSync(cleanId); }
+    } else {
+      const i = document.getElementById("fld_aadhaar");
+      if (i) { unlockAllFormFields(); lastSyncedAadhaar = ""; i.value = cleanId; handleAadhaarTyping(cleanId); }
+    }
+  }
+
+  // ================= BULK PRINTABLE STUDENT ID CARDS WITH QR CODE =================
+  async function openBulkIdCardsModal() {
+    const rows = await getRowsForExport();
+    if (!rows.length) return;
+    showLoader(`Generating ${rows.length} QR Student ID Cards (loading HD photos)...`);
+
+    const photoMap = {};
+    const photoItems = rows.filter(r => r.Photo_FileId).map(r => ({ aadhaar: r.aadhaar, fileId: r.Photo_FileId, name: r.name, dob: r.dob }));
+    try {
+      for (let i = 0; i < photoItems.length; i += 12) {
+        const batch = await callServer("getPhotosBase64Batch", photoItems.slice(i, i + 12));
+        (batch || []).forEach(p => { if (p.aadhaar && p.base64) photoMap[p.aadhaar] = "data:image/jpeg;base64," + p.base64; });
+      }
+    } catch (e) {}
+
+    if (!tourMembers.length) {
+      try { const tRes = await callServer("getTourTeams"); tourMembers = tRes.teams || []; } catch (e) {}
+    }
+    const teamMap = {};
+    tourMembers.forEach(t => { if (t.aadhaar) teamMap[t.aadhaar] = t.teamTitle || t.teamCode; });
+
+    const instTitle = portalConfig.portalTitle || "Student Portal";
+    const logoSrc = resolveLogoSrc(currentTheme);
+    const grid = document.getElementById("idcard-print-grid");
+    document.getElementById("idcards-subtitle").textContent = `Total ${rows.length} ID Cards Ready • A4 Print Layout (9 per page) • Scannable QR`;
+
+    grid.innerHTML = rows.map((r, idx) => {
+      const photoSrc = photoMap[r.aadhaar] || "";
+      const teamTxt = teamMap[r.aadhaar] || "Student";
+      const father = r.father_name || "";
+      return `
+        <div class="stu-id-card">
+          <div class="stu-id-hdr">
+            ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" />` : ""}
+            <div style="font-weight:800; font-size:11px; line-height:1.2; text-transform:uppercase; overflow:hidden;">${escapeHtml(instTitle)}</div>
+          </div>
+          <div class="stu-id-body">
+            ${photoSrc ? `<img src="${photoSrc}" class="stu-id-photo" />` : `<div class="stu-id-photo" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-size:10px;">No Photo</div>`}
+            <div class="stu-id-info">
+              <div style="font-weight:800; font-size:12px; color:#1e3a8a; margin-bottom:2px;">${escapeHtml(r.name || "-")}</div>
+              ${father ? `<div><strong>F/N:</strong> ${escapeHtml(father)}</div>` : ""}
+              <div><strong>DOB:</strong> ${escapeHtml(r.dob || "-")}</div>
+              <div><strong>Mob:</strong> ${escapeHtml(r.mobile || "-")}</div>
+              <div style="margin-top:3px;"><span style="background:#fef08a; color:#854d0e; padding:1px 6px; border-radius:4px; font-weight:700; font-size:10px;">${escapeHtml(teamTxt)}</span></div>
+            </div>
+          </div>
+          <div class="stu-id-foot">
+            <div style="font-size:9.5px; color:#334155;">
+              <div><strong>ID:</strong> ${escapeHtml(String(r.aadhaar || "").slice(-4) ? ("XXXX-XXXX-" + String(r.aadhaar).slice(-4)) : "-")}</div>
+              <div style="color:#0f766e; font-weight:700;">Scan QR for Entry/Quiz</div>
+            </div>
+            <div id="idqr-${idx}" class="stu-id-qr"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    hideLoader();
+    document.getElementById("modal-id-cards").classList.remove("hidden");
+
+    if (typeof QRCode !== "undefined") {
+      rows.forEach((r, idx) => {
+        const box = document.getElementById("idqr-" + idx);
+        if (box && r.aadhaar) {
+          new QRCode(box, { text: `INST:${ACTIVE_INST_ID || "portal"}|UID:${r.aadhaar}`, width: 84, height: 84, correctLevel: QRCode.CorrectLevel.M });
+        }
+      });
+    }
+  }
+
+  function closeIdCardsModal() {
+    document.body.classList.remove("printing-idcards");
+    document.getElementById("modal-id-cards").classList.add("hidden");
+  }
+
+  function printIdCardsNow() {
+    document.body.classList.add("printing-idcards");
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove("printing-idcards"), 500);
+    }, 150);
+  }
+
+  // ================= AUTO HD QUIZ PASS CERTIFICATE =================
+  function openQuizCertificateModal() {
+    if (!lastQuizResultData) return;
+    const r = lastQuizResultData;
+    const inst = portalConfig.portalTitle || "Student Portal";
+    const logoSrc = resolveLogoSrc(currentTheme);
+    document.getElementById("quiz-cert-canvas").innerHTML = `
+      ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" style="height:64px; width:auto; margin-bottom:10px; object-fit:contain;" />` : ""}
+      <div style="font-size:15px; font-weight:700; color:#475569; letter-spacing:1.2px; text-transform:uppercase;">${escapeHtml(inst)}</div>
+      <div class="cert-seal" style="margin-top:8px;">CERTIFICATE OF ACHIEVEMENT</div>
+      <div style="font-size:14px; color:#334155; margin-top:8px;">This certificate is proudly presented to</div>
+      <div class="cert-name">${escapeHtml(r.studentName)}</div>
+      ${r.teamTitle ? `<div style="font-size:13px; color:#475569; font-weight:700;">${escapeHtml(r.teamTitle)}</div>` : ""}
+      <p style="max-width:560px; margin:14px auto; font-size:14px; line-height:1.6; color:#1e293b;">
+        for successfully passing <strong>"${escapeHtml(r.quizTitle)}"</strong> with an outstanding score of
+        <strong>${r.score} / ${r.total} (${r.percent}%)</strong> completed in <strong>${r.timeSec} seconds</strong>.
+      </p>
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:34px; padding:0 16px; font-size:12.5px; color:#334155;">
+        <div style="text-align:center;">
+          <div style="font-weight:700;">${escapeHtml(r.dateStr)}</div>
+          <div style="border-top:1px solid #64748b; padding-top:4px; margin-top:4px; min-width:120px;">Date of Issue</div>
+        </div>
+        <div style="font-size:28px;">🏆</div>
+        <div style="text-align:center;">
+          <div style="font-weight:700; color:#1e3a8a;">${escapeHtml(inst)}</div>
+          <div style="border-top:1px solid #64748b; padding-top:4px; margin-top:4px; min-width:140px;">Authorized Signature</div>
+        </div>
+      </div>
+    `;
+    document.getElementById("modal-quiz-cert").classList.remove("hidden");
+  }
+
+  function closeQuizCertModal() {
+    document.body.classList.remove("printing-cert");
+    document.getElementById("modal-quiz-cert").classList.add("hidden");
+  }
+
+  function printQuizCertNow() {
+    document.body.classList.add("printing-cert");
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove("printing-cert"), 500);
+    }, 150);
+  }
+
+  // ================= 1-HOUR ADMIN INACTIVITY AUTO-LOGOUT WATCHDOG =================
+  ["mousemove", "keydown", "click", "touchstart"].forEach(evt => {
+    document.addEventListener(evt, () => {
+      if (currentUser && !idleWarnOpen) idleLastActivityMs = Date.now();
+    }, { passive: true });
+  });
+
+  function startIdleWatchdog() {
+    stopIdleWatchdog();
+    idleLastActivityMs = Date.now();
+    idleCheckTimer = setInterval(() => {
+      if (!currentUser || idleWarnOpen) return;
+      const elapsed = Date.now() - idleLastActivityMs;
+      if (elapsed >= IDLE_LIMIT_MS - 60000) {
+        openIdleWarningModal();
+      }
+    }, 15000);
+  }
+
+  function stopIdleWatchdog() {
+    if (idleCheckTimer) { clearInterval(idleCheckTimer); idleCheckTimer = null; }
+    if (idleCountdownTimer) { clearInterval(idleCountdownTimer); idleCountdownTimer = null; }
+    idleWarnOpen = false;
+  }
+
+  function openIdleWarningModal() {
+    idleWarnOpen = true;
+    let secLeft = 60;
+    const cdEl = document.getElementById("idle-countdown");
+    if (cdEl) cdEl.textContent = secLeft;
+    document.getElementById("modal-idle-warn").classList.remove("hidden");
+    if (idleCountdownTimer) clearInterval(idleCountdownTimer);
+    idleCountdownTimer = setInterval(() => {
+      secLeft--;
+      if (cdEl) cdEl.textContent = secLeft;
+      if (secLeft <= 0) {
+        clearInterval(idleCountdownTimer); idleCountdownTimer = null;
+        idleWarnOpen = false;
+        logoutUser();
+      }
+    }, 1000);
+  }
+
+  function stayLoggedInIdle() {
+    if (idleCountdownTimer) { clearInterval(idleCountdownTimer); idleCountdownTimer = null; }
+    idleWarnOpen = false;
+    idleLastActivityMs = Date.now();
+    document.getElementById("modal-idle-warn").classList.add("hidden");
+    showToast("Session extended!");
   }
 
   function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
